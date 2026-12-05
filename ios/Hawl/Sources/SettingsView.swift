@@ -317,19 +317,6 @@ struct SettingsView: View {
     private var generalSection: some View {
         VStack(spacing: 10) {
             section(L("عام")).frame(maxWidth: .infinity, alignment: .leading)
-            NavigationLink(value: Screen.backup) {
-                HStack(spacing: 12) {
-                    Image(systemName: "icloud.and.arrow.up").foregroundColor(Palette.goldDeep)
-                        .frame(width: 42, height: 42).background(Circle().fill(Palette.chip))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("النسخ والمزامنة")).font(AppFont.ui(15, 700)).foregroundColor(Palette.ink)
-                        Text(CloudSync.enabled ? L("المزامنة مع iCloud مفعّلة") : L("iCloud وملف نسخة احتياطية")).font(AppFont.ui(12)).foregroundColor(Palette.muted)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.left").foregroundColor(Palette.muted)
-                }
-                .padding(12).card()
-            }
             Button { Share.present([state.shareAppText]) } label: {
                 Pill(title: L("شارك التطبيق مع من تحب"), systemImage: "square.and.arrow.up", primary: true, height: 54)
             }
@@ -451,7 +438,7 @@ struct SettingsView: View {
                     }
                     if match(L("الموقع المدينة تحديث")) {
                         Button { location.requestLocation() } label: {
-                            tile("mappin.and.ellipse", L("الموقع"), state.hasLocation ? (state.city.isEmpty ? L("موقعك الحالي") : state.city) : L("لم يُحدَّد بعد"))
+                            tile("mappin.and.ellipse", L("موقعك"), state.hasLocation ? (state.city.isEmpty ? L("موقعك الحالي") : state.city) : L("لم يُحدَّد بعد"))
                         }
                     }
                 }
