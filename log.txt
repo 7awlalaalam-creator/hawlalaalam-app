@@ -1,0 +1,16 @@
+tap Close app -> 540 1233
+tap Wait -> 540 1359
+tap لاحقًا -> 
+tap الإعدادات -> 921 1786
+cap s1-home
+cap s1-home-2
+tap لاحقًا -> 
+tap الإعدادات -> 921 1720
+tap الأذان والمواقيت -> 793 1013
+cap s2-adhan
+tap التذكيرات -> 287 924
+cap s3-reminders
+tap القراءة والمظهر -> 540 1329
+cap s4-reading
+tap الوضع الليلي -> 229 687
+cap s5-dark

@@ -1,0 +1,60 @@
+12-05 20:17:23.370   959   959 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-05 20:17:23.539     0     0 I init    : Sending signal 9 to service 'vendor.biometrics.fingerprint-service.ranchu' (pid 795) process group...
+12-05 20:17:23.374   518   584 W ZygoteProcess: Got error connecting to zygote, retrying. msg= Connection refused
+12-05 20:17:23.542     0     0 I libprocessgroup: Successfully killed process cgroup uid 1000 pid 795 in 0ms
+12-05 20:17:23.548     0     0 I servicemanager: Unregistering artd
+12-05 20:17:23.549     0     0 I BpBinder: onLastStrongRef automatically unlinking death recipients:
+12-05 20:17:23.383   635   728 I AidlLazyServiceRegistrar: Unregistered all clients and exiting
+12-05 20:17:23.384   335   335 I Zygote  : Process 959 exited cleanly (0)
+12-05 20:17:23.554     0     0 I init    : Service 'artd' (pid 635) exited with status 0 oneshot service took 10.957000 seconds in background
+12-05 20:17:23.556     0     0 I init    : Sending signal 9 to service 'artd' (pid 635) process group...
+12-05 20:17:23.386  1002  1002 I webview_zygote: Using CollectorTypeCC GC.
+12-05 20:17:23.387  1002  1002 I WebViewZygoteInit: Starting WebViewZygoteInit
+12-05 20:17:23.390   518   820 I ActivityManager: Process WebViewLoader-x86_64 (pid 959) has died: psvc PER 
+12-05 20:17:23.391   518   536 D DisplayManagerService: Drop pending events for gone uid 1037
+12-05 20:17:23.557     0     0 I libprocessgroup: Successfully killed process cgroup uid 1082 pid 635 in 0ms
+12-05 20:17:23.393   518   599 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10173; state: ENABLED
+--
+12-05 20:17:47.917  3664  3664 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 20:17:47.940  3664  3664 I AndroidRuntime: Using default boot image
+12-05 20:17:47.942  3664  3664 I AndroidRuntime: Leaving lock profiling enabled
+12-05 20:17:47.965  3664  3664 I app_process: Core platform API reporting enabled, enforcing=false
+12-05 20:17:47.965  3664  3664 I app_process: Using CollectorTypeCC GC.
+12-05 20:17:47.967  1395  2976 I NearbySharing: Stopping Fast Init advertisement because Bluetooth is off. [CONTEXT service_id=194 ]
+12-05 20:17:47.995   518   545 W ActivityManager: Slow operation: 70ms so far, now at startProcess: done creating new process record
+12-05 20:17:47.996   518   545 W ActivityManager: Slow operation: 71ms so far, now at startProcess: stepping in to startProcess
+12-05 20:17:47.996   518   545 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 1000; state: DISABLED
+12-05 20:17:47.996   518   545 W ActivityManager: Slow operation: 71ms so far, now at startProcess: done starting proc!
+12-05 20:17:48.049  1047  1305 D ImsResolver: maybeAddedImsService, packageName: com.google.android.apps.youtube.music
+12-05 20:17:48.061  1395  2976 I NearbySharing: Stopping advertising because Bluetooth is disabled. [CONTEXT service_id=194 ]
+12-05 20:17:48.062  1047  1047 D CompatibilityChangeReporter: Compat change id reported: 186082280; UID 1001; state: ENABLED
+12-05 20:17:48.067  1104  1121 I s.nexuslauncher: NativeAlloc concurrent copying GC freed 19847(1283KB) AllocSpace objects, 52(4544KB) LOS objects, 49% free, 6740KB/13MB, paused 25us,11us total 134.615ms
+12-05 20:17:48.069   518   535 W Looper  : Slow dispatch took 138ms android.fg h=android.os.Handler c=<recycled PooledLambda@e329b11> m=0
+12-05 20:17:48.084  2890  3007 I DialerVoicemailStatusDataMigration: com.android.dialer.voicemailstatus.dataservice.impl.VoicemailStatusDataMigration.lambda$migrate$0:78 no package status to migrate
+12-05 20:17:48.097  1395  1395 W SystemServiceRegistry: No service published for: persistent_data_block
+12-05 20:17:48.136  1023  1353 I HeadsetPhoneState: stopListenForPhoneState(), no listener indicates nothing is listening
+--
+12-05 20:17:48.926  3664  3664 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-05 20:17:48.927  3664  3664 W Monkey  : args: [-p, com.hawlalaalam.quran, -c, android.intent.category.LAUNCHER, 1]
+12-05 20:17:48.927  3664  3664 W Monkey  :  arg: "-p"
+12-05 20:17:48.928  3664  3664 W Monkey  :  arg: "com.hawlalaalam.quran"
+12-05 20:17:48.928  3664  3664 W Monkey  :  arg: "-c"
+12-05 20:17:48.928  3664  3664 W Monkey  :  arg: "android.intent.category.LAUNCHER"
+12-05 20:17:48.928  3664  3664 W Monkey  :  arg: "1"
+12-05 20:17:48.928  3664  3664 W Monkey  : data="com.hawlalaalam.quran"
+12-05 20:17:48.928  3664  3664 W Monkey  : data="android.intent.category.LAUNCHER"
+12-05 20:17:48.912  3664  3664 W main    : type=1400 audit(0.0:15): avc:  denied  { read } for  name="u:object_r:build_attestation_prop:s0" dev="tmpfs" ino=86 scontext=u:r:shell:s0 tcontext=u:object_r:build_attestation_prop:s0 tclass=file permissive=0
+12-05 20:17:48.965  1047  1047 D CarrierConfigLoader: mHandler: EVENT_FETCH_DEFAULT_DONE phoneId: 0
+12-05 20:17:48.978  1047  1047 D CarrierConfigLoader: updateSubscriptionDatabase: phoneId=0
+12-05 20:17:48.979   473   473 W libgoldfish-rild: Multi-element reporting criteria are not supported with HIDL HAL
+12-05 20:17:48.980   518   545 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10092; state: DISABLED
+12-05 20:17:48.981   518   545 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10092; state: DISABLED
+12-05 20:17:48.981   518   545 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10092; state: DISABLED
+--
+12-05 20:17:49.157  3664  3664 I AndroidRuntime: VM exiting with result code 0.
+12-05 20:17:49.159   831   907 D SplashScreenView: Build android.window.SplashScreenView{939a7fd V.E...... ......ID 0,0-0,0}
+12-05 20:17:49.159   831   907 D SplashScreenView: Icon: view: android.widget.ImageView{969ccf2 V.ED..... ......I. 0,0-0,0 #10204f0 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@3aa2f43 size: 420
+12-05 20:17:49.159   831   907 D SplashScreenView: Branding: view: android.view.View{aaeb9c0 G.ED..... ......I. 0,0-0,0 #10204ef android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-05 20:17:49.163  1395  3680 W ChimeraUtils: Module com.google.android.gms.backup_base missing resource null(0)
+12-05 20:17:49.164  1395  3646 D TrafficStats: tagSocket(155) with statsTag=0x30006001, statsUid=10132
+12-05 20:17:49.258   334  3738 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
