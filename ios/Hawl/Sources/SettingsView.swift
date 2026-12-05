@@ -5,6 +5,11 @@ import AVFoundation
 /** الإعدادات والتنبيهات بتصميم هوية الموقع (نفس SettingsActivity؛ notificationsOnly = «الأدوات» ← «التنبيهات») */
 struct SettingsView: View {
     var notificationsOnly: Bool
+    /** صفحة داخلية من الشاشة الرئيسية (المربعات): reminders | adhan | reading */
+    var page: String? = nil
+    @Environment(\.colorScheme) private var scheme
+    @State private var notifOff = false
+    @State private var query = ""
     @EnvironmentObject var state: AppState
     @ObservedObject private var location = LocationService.shared
     @State private var permissionDenied = false
@@ -28,10 +33,17 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                remindersSection
-                adhanSection
-                if !notificationsOnly {
+                if notificationsOnly {
+                    remindersSection
+                    adhanSection
+                } else if page == "reminders" {
+                    remindersSection
+                } else if page == "adhan" {
+                    adhanSection
+                } else if page == "reading" {
                     readingSection
+                } else {
+                    homeGrid
                     generalSection
                 }
             }
@@ -39,7 +51,9 @@ struct SettingsView: View {
             .padding(.bottom, 36)
         }
         .background(Palette.page.ignoresSafeArea())
-        .navigationTitle(notificationsOnly ? L("التنبيهات") : L("الإعدادات"))
+        .navigationTitle(title)
+        .task { await checkNotif() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in Task { await checkNotif() } }
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { e in
             TimePickerSheet(kind: e.kind) { editing = nil }
@@ -347,6 +361,193 @@ struct SettingsView: View {
                 .multilineTextAlignment(.center)
         }
         .buttonStyle(.plain)
+    }
+
+
+    // MARK: الشاشة الرئيسية: مربعات
+
+    private var title: String {
+        if notificationsOnly { return L("التنبيهات") }
+        switch page {
+        case "reminders": return L("التذكيرات")
+        case "adhan": return L("الأذان والمواقيت")
+        case "reading": return L("القراءة والمظهر")
+        default: return L("الإعدادات")
+        }
+    }
+
+    private func checkNotif() async {
+        let st = await UNUserNotificationCenter.current().notificationSettings()
+        notifOff = st.authorizationStatus == .denied
+    }
+
+    private func match(_ words: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return q.isEmpty || words.lowercased().contains(q)
+    }
+
+    private var remindersOn: Int {
+        items.filter { state.flag($0.0 + "_on") }.count + (Store.bool("iftar_on", true) ? 1 : 0)
+    }
+
+    @ViewBuilder private var homeGrid: some View {
+        let dk = scheme == .dark
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundColor(Palette.muted)
+                TextField(L("ابحث: الأذان، الخط، النسخ…"), text: $query)
+                    .font(AppFont.ui(14)).foregroundColor(Palette.ink)
+                    .accessibilityLabel(L("ابحث في الإعدادات"))
+            }
+            .padding(.horizontal, 14).frame(height: 48)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.card))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line))
+            .padding(.top, 8)
+
+            if notifOff {
+                Button {
+                    if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                } label: {
+                    HStack {
+                        Text(L("الإشعارات متوقفة، فلن يصلك الأذان ولا التذكيرات")).font(AppFont.ui(13, 500))
+                            .foregroundColor(dk ? Color(hex: 0xF5C4B3) : Color(hex: 0x712B13)).multilineTextAlignment(.leading)
+                        Spacer(minLength: 8)
+                        Text(L("فعّلها")).font(AppFont.ui(14, 700)).foregroundColor(dk ? Color(hex: 0xF0997B) : Color(hex: 0x993C1D))
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(dk ? Color(hex: 0x3A2018) : Color(hex: 0xFDF1EC)))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(dk ? Color(hex: 0x5A2E20) : Color(hex: 0xF3D5C8)))
+                }
+            }
+
+            if query.isEmpty {
+                VStack(spacing: 10) {
+                    HStack {
+                        Text(L("تبديل سريع")).font(AppFont.ui(15, 700)).foregroundColor(.white)
+                        Spacer()
+                        Text(L("اضغط للتفعيل")).font(AppFont.ui(12)).foregroundColor(Palette.onDarkMuted)
+                    }
+                    HStack(spacing: 8) {
+                        quick("bell", L("الأذان"), on: state.flag("adhan_on")) { adhanBinding.wrappedValue = !state.flag("adhan_on") }
+                        quick("sun.max", L("آية اليوم"), on: state.flag(Reminders.verse + "_on")) {
+                            let b = reminderBinding(Reminders.verse); b.wrappedValue = !b.wrappedValue
+                        }
+                        quick("moon", L("الوضع الليلي"), on: dk) { state.themeMode = dk ? 1 : 2 }
+                    }
+                }
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(dk ? Color(hex: 0x183F48) : Color(hex: 0x123640)))
+            }
+
+            HStack(alignment: .top, spacing: 10) {
+                if match(L("الأذان والمواقيت الصلاة الصوت طريقة الحساب الشروق القبلة")) {
+                    NavigationLink { SettingsView(notificationsOnly: false, page: "adhan").environmentObject(state) } label: { adhanTile }
+                }
+                VStack(spacing: 10) {
+                    if match(L("التذكيرات آية اليوم الورد الأذكار الكهف الإفطار رمضان")) {
+                        NavigationLink { SettingsView(notificationsOnly: false, page: "reminders").environmentObject(state) } label: {
+                            tile("bell", L("التذكيرات"), ar(remindersOn) + L(" من ") + ar(6) + L(" مفعّلة"))
+                        }
+                    }
+                    if match(L("الموقع المدينة تحديث")) {
+                        Button { location.requestLocation() } label: {
+                            tile("mappin.and.ellipse", L("الموقع"), state.hasLocation ? (state.city.isEmpty ? L("موقعك الحالي") : state.city) : L("لم يُحدَّد بعد"))
+                        }
+                    }
+                }
+            }
+            if match(L("القراءة والمظهر حجم الخط الشاشة مضاءة ليلي نهاري اللغة")) {
+                NavigationLink { SettingsView(notificationsOnly: false, page: "reading").environmentObject(state) } label: {
+                    HStack(spacing: 10) {
+                        iconBox("book", dark: false)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("القراءة والمظهر")).font(AppFont.ui(14, 700)).foregroundColor(Palette.ink)
+                            Text(L("حجم الخط ") + ar(state.textZoom) + L("٪")).font(AppFont.ui(11.5)).foregroundColor(Palette.muted)
+                        }
+                        Spacer()
+                        Text("بِسْمِ ٱللَّهِ").font(AppFont.quran(19)).foregroundColor(Palette.ink)
+                    }
+                    .padding(12).frame(minHeight: 64)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.line))
+                }
+            }
+            HStack(spacing: 10) {
+                if match(L("النسخ الاحتياطي الاستعادة المزامنة iCloud")) {
+                    NavigationLink(value: Screen.backup) { tile("icloud.and.arrow.up", L("النسخ"), CloudSync.enabled ? L("iCloud مفعّل") : L("iCloud وملف")) }
+                }
+                if match(L("الخصوصية البيانات الإحصاء")) {
+                    NavigationLink(value: Screen.privacy) { tile("lock.shield", L("الخصوصية"), L("بياناتك على جهازك")) }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var adhanTile: some View {
+        let on = state.flag("adhan_on")
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top) {
+                iconBox("clock", dark: true)
+                Spacer()
+                if notifOff && on { Circle().fill(Color(hex: 0xD85A30)).frame(width: 10, height: 10) }
+            }
+            Spacer(minLength: 10)
+            Text(L("الأذان والمواقيت")).font(AppFont.ui(16, 700)).foregroundColor(Palette.ink)
+            Text(on ? Prayer.currentMethod().name : L("التنبيه متوقف")).font(AppFont.ui(12)).foregroundColor(Palette.muted).lineLimit(2)
+            if state.hasLocation {
+                TimelineView(.everyMinute) { ctx in
+                    let nx = Prayer.next(now: ctx.date)
+                    Text(Prayer.displayName(nx.0, on: nx.1) + " · " + Prayer.remaining(nx.1.timeIntervalSince(ctx.date), after: true))
+                        .font(AppFont.ui(12, 700)).foregroundColor(Palette.goldKey)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Palette.chip))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .padding(.top, 4)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 138, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.ivory))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.ivoryBorder))
+    }
+
+    private func iconBox(_ sym: String, dark: Bool) -> some View {
+        Image(systemName: sym).font(.system(size: 18, weight: .medium))
+            .foregroundColor(dark ? Palette.gold : Palette.goldDeep)
+            .frame(width: 40, height: 40)
+            .background(RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(dark ? (scheme == .dark ? Color(hex: 0x183F48) : Color(hex: 0x123640)) : Palette.chip))
+    }
+
+    private func tile(_ sym: String, _ t: String, _ sub: String) -> some View {
+        HStack(spacing: 10) {
+            iconBox(sym, dark: false)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t).font(AppFont.ui(14, 700)).foregroundColor(Palette.ink)
+                Text(sub).font(AppFont.ui(11.5)).foregroundColor(Palette.muted).lineLimit(1).minimumScaleFactor(0.85)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12).frame(maxWidth: .infinity, minHeight: 64)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Palette.line))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func quick(_ sym: String, _ label: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: sym).font(.system(size: 20, weight: .medium))
+                Text(label).font(AppFont.ui(13, 700)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundColor(on ? Color(hex: 0x0E2C31) : Palette.onDarkSoft)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(on ? Palette.gold : Color.clear))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Color.clear : Color(hex: 0x2A5560)))
+        }
+        .accessibilityValue(on ? L("مفعّل") : L("متوقف"))
     }
 
     // MARK: أدوات
