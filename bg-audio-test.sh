@@ -103,7 +103,7 @@ mushaf "page=582" read false
 js "var a=document.querySelector('.ay[data-k=\"78:1\"]')||document.querySelector('.ay'); a.scrollIntoView({block:'center'}); a.click(); 1"; sleep 3
 js "document.querySelector('[data-act=listen]').click(); 1"; sleep 12
 cap t1-playing
-state() { echo "== $1" >> shots/log.txt; adb shell dumpsys audio | grep -iE "AudioPlaybackConfiguration|state:started|player piid" | grep -i "started" | head -5 >> shots/log.txt; adb shell dumpsys media_session | grep -iE "state=PlaybackState" | head -3 >> shots/log.txt; adb shell dumpsys activity services $P | grep -iE "isForeground|ServiceRecord" | head -4 >> shots/log.txt; }
+state() { echo "== $1" >> shots/log.txt; adb shell dumpsys audio | grep -iE "AudioPlaybackConfiguration|state:started|player piid" | grep -i "started" | head -5 >> shots/log.txt; adb shell dumpsys media_session | grep -iE "state=PlaybackState" | head -3 >> shots/log.txt; adb shell dumpsys activity services $P | grep -iE "isForeground|ServiceRecord|MediaService" | head -6 >> shots/log.txt; }
 state "before-sleep"
 adb shell input keyevent KEYCODE_SLEEP
 sleep 45; state "off-45s"
