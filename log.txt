@@ -1,0 +1,92 @@
+1
+1
+1
+cap t1-playing
+== before-sleep
+  AudioPlaybackConfiguration piid:135 deviceId:2 type:AAudio u/pid:10192/4004 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN source=DEFAULT flags=0x0 tags= bundle=null sessionId:-1 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+12-09 19:21:41:666 player piid:127 event:started
+12-09 19:21:46:685 player piid:135 event:started
+12-09 19:21:50:820 player piid:135 event:started
+12-09 19:21:54:048 player piid:135 event:started
+      state=PlaybackState {state=PLAYING(3), position=-1, buffered position=0, speed=1.0, updated=101691, actions=519, custom actions=[], active item id=-1, error=null}
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=35527, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=35557, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+  * ServiceRecord{e7677fb u0 com.hawlalaalam.quran/.MediaService}
+    intent={act=update cmp=com.hawlalaalam.quran/.MediaService}
+    infoAllowStartForeground=[callingPackage: com.hawlalaalam.quran; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=update cmp=com.hawlalaalam.quran/.MediaService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=3 types=00000002 foregroundNoti=Notification(channel=media shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x2062 color=0xff9a7332 category=transport actions=2 vis=PUBLIC)
+  * ServiceRecord{926151f u0 com.hawlalaalam.quran/org.chromium.content.app.SandboxedProcessService0:0}
+== off-45s
+  AudioPlaybackConfiguration piid:135 deviceId:2 type:AAudio u/pid:10192/4004 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN source=DEFAULT flags=0x0 tags= bundle=null sessionId:-1 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+12-09 19:21:41:666 player piid:127 event:started
+12-09 19:21:46:685 player piid:135 event:started
+12-09 19:21:50:820 player piid:135 event:started
+12-09 19:21:54:048 player piid:135 event:started
+      state=PlaybackState {state=PLAYING(3), position=-1, buffered position=0, speed=1.0, updated=101691, actions=519, custom actions=[], active item id=-1, error=null}
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=35527, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=35557, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+  * ServiceRecord{e7677fb u0 com.hawlalaalam.quran/.MediaService}
+    intent={act=update cmp=com.hawlalaalam.quran/.MediaService}
+    infoAllowStartForeground=[callingPackage: com.hawlalaalam.quran; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=update cmp=com.hawlalaalam.quran/.MediaService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=3 types=00000002 foregroundNoti=Notification(channel=media shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x2062 color=0xff9a7332 category=transport actions=2 vis=PUBLIC)
+  * ServiceRecord{926151f u0 com.hawlalaalam.quran/org.chromium.content.app.SandboxedProcessService0:0}
+== off-90s
+  AudioPlaybackConfiguration piid:135 deviceId:2 type:AAudio u/pid:10192/4004 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN source=DEFAULT flags=0x0 tags= bundle=null sessionId:-1 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+12-09 19:21:41:666 player piid:127 event:started
+12-09 19:21:46:685 player piid:135 event:started
+12-09 19:21:50:820 player piid:135 event:started
+12-09 19:21:54:048 player piid:135 event:started
+      state=PlaybackState {state=PLAYING(3), position=-1, buffered position=0, speed=1.0, updated=101691, actions=519, custom actions=[], active item id=-1, error=null}
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=35527, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=35557, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+  * ServiceRecord{e7677fb u0 com.hawlalaalam.quran/.MediaService}
+    intent={act=update cmp=com.hawlalaalam.quran/.MediaService}
+    infoAllowStartForeground=[callingPackage: com.hawlalaalam.quran; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=update cmp=com.hawlalaalam.quran/.MediaService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=3 types=00000002 foregroundNoti=Notification(channel=media shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x2062 color=0xff9a7332 category=transport actions=2 vis=PUBLIC)
+  * ServiceRecord{926151f u0 com.hawlalaalam.quran/org.chromium.content.app.SandboxedProcessService0:0}
+== off-150s
+  AudioPlaybackConfiguration piid:135 deviceId:2 type:AAudio u/pid:10192/4004 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN source=DEFAULT flags=0x0 tags= bundle=null sessionId:-1 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=44100}
+12-09 19:22:03:313 player piid:135 event:started
+12-09 19:22:06:537 player piid:135 event:started
+12-09 19:22:09:391 player piid:135 event:started
+12-09 19:22:12:641 player piid:135 event:started
+      state=PlaybackState {state=PLAYING(3), position=-1, buffered position=0, speed=1.0, updated=101691, actions=519, custom actions=[], active item id=-1, error=null}
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=35527, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=35557, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+  * ServiceRecord{e7677fb u0 com.hawlalaalam.quran/.MediaService}
+    intent={act=update cmp=com.hawlalaalam.quran/.MediaService}
+    infoAllowStartForeground=[callingPackage: com.hawlalaalam.quran; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=update cmp=com.hawlalaalam.quran/.MediaService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=3 types=00000002 foregroundNoti=Notification(channel=media shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x2062 color=0xff9a7332 category=transport actions=2 vis=PUBLIC)
+  * ServiceRecord{926151f u0 com.hawlalaalam.quran/org.chromium.content.app.SandboxedProcessService0:0}
+"{}"
+cap t2-after
+12-09 19:22:50.935   521   535 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=1 flags=0x0 sdk=36
+12-09 19:22:56.359   521  2359 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=1 flags=0x0 sdk=36
+12-09 19:23:02.920   521  1726 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:07.541   521  1726 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:10.547  6092  6229 I AppLinksAsyncVerifierV2: Verification result: checking for a statement with source https://7awlalaalam.com, relation delegate_permission/common.handle_all_urls, and target com.hawlalaalam.quran --> false. [CONTEXT service_id=244 ]
+12-09 19:23:10.558  6092  6177 I AppLinksAsyncVerifierV2: Verification result: checking for a statement with source https://www.7awlalaalam.com, relation delegate_permission/common.handle_all_urls, and target com.hawlalaalam.quran --> false. [CONTEXT service_id=244 ]
+12-09 19:23:10.559  6092  6780 I AppLinksHostsVerifierV2: Verification com.hawlalaalam.quran complete. Successful hosts: . Failed hosts: 7awlalaalam.com,www.7awlalaalam.com. Error hosts: . [CONTEXT service_id=244 ]
+12-09 19:23:12.574   521  2110 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:13.228   521   578 I AppsFilter: interaction: PackageSetting{1cb277c com.hawlalaalam.quran/10192} -> PackageSetting{71173ca com.google.android.contacts/10154} BLOCKED
+12-09 19:23:15.431   521  1821 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:20.665   521  1943 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:23.239   521   578 I AppsFilter: interaction: PackageSetting{1cb277c com.hawlalaalam.quran/10192} -> PackageSetting{491eca6 com.google.android.contacts/10154} BLOCKED
+12-09 19:23:25.814   521  2362 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:29.896   521  2362 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:34.694   521  2359 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:39.133   521  2359 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:43.423   521  2110 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:47.679   521  2110 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:53.004   521  2110 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:23:56.164   521  2110 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:24:00.371   521  1805 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:24:03.284   521  2110 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=3 flags=0x0 sdk=36
+12-09 19:24:06.718   521  2110 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=1 flags=0x0 sdk=36
+12-09 19:24:12.225   521  2362 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=1 flags=0x0 sdk=36
+12-09 19:24:20.099   521  2362 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=1 flags=0x0 sdk=36
+12-09 19:24:28.172   521  2362 I MediaFocusControl: requestAudioFocus() from uid/pid 10192/4004 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@abf2b23org.chromium.content.browser.AudioFocusDelegate@29c3820 callingPack=com.hawlalaalam.quran req=1 flags=0x0 sdk=36
+12-09 19:24:28.777   521   571 E ActivityTaskManager: setVisibility=true while transition is not collecting or finishing ActivityRecord{be5db2d u0 com.hawlalaalam.quran/.MainActivity t9} caller=com.android.server.wm.ActivityRecord.setVisibility:5287 com.android.server.wm.TaskFragment.resumeTopActivity:1393 com.android.server.wm.Task.resumeTopActivityInnerLocked:5044 com.android.server.wm.Task.resumeTopActivityUncheckedLocked:4974 com.android.server.wm.Task.resumeTopActivityUncheckedLocked:5025 com.android.server.wm.RootWindowContainer.lambda$applySleepTokens$20:2428 com.android.server.wm.RootWindowContainer.$r8$lambda$9xL80GDJRExKql35hTmQVg_ieD8:0 com.android.server.wm.RootWindowContainer$$ExternalSyntheticLambda10.accept:0 
+12-09 19:24:29.086   521  2124 I ImeTracker: com.hawlalaalam.quran:f31e375c: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR
+12-09 19:24:29.086   521  2124 I ImeTracker: com.hawlalaalam.quran:f31e375c: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-09 19:24:29.103  1547  1547 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.hawlalaalam.quran fieldId=0 fieldName=null extras=null}, false)
