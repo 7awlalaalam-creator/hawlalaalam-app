@@ -98,25 +98,27 @@ mushaf() {  # mushaf "query" mode qpc
 }
 
 
+adb shell settings put secure immersive_mode_confirmations confirmed
+clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; dump; if grep -q 'text="Wait"' /tmp/u.xml; then tapText "Wait"; sleep 1; fi; }
 # صفحة المصحف: الطبعة المطبوعة والإطار المزخرف وملء الشاشة
 mushaf "page=454" mushaf true
-sleep 6; cap m1-454-normal
+sleep 6; clr; cap m1-454-normal
 js "JSON.stringify({ed:JSON.parse(localStorage.getItem('hawl_reader')).ed, fr:JSON.parse(localStorage.getItem('hawl_reader')).frame, qpc:!!document.querySelector('.fw.qpc'), orn:!!document.querySelector('.fw.qorn'), fam:(document.querySelector('.qp-x')||{}).style&&document.querySelector('.qp-x').style.fontFamily})"
-js "window.__hawlFull(true)"; sleep 6; cap m2-454-full
+js "window.__hawlFull(true)"; sleep 6; clr; cap m2-454-full
 dump; grep -c 'text="المصحف"' /tmp/u.xml >> shots/log.txt
-js "location.href=location.pathname+'?page=453'; 1"; sleep 12; js "window.__hawlFull(true)"; sleep 6; cap m3-453-full-header
-js "location.href=location.pathname+'?page=2'; 1"; sleep 12; js "window.__hawlFull(true)"; sleep 6; cap m4-002-full
-adb shell input swipe 300 1200 900 1200 300; sleep 6; cap m5-swipe-next
+js "location.href=location.pathname+'?page=453'; 1"; sleep 12; js "window.__hawlFull(true)"; sleep 6; clr; cap m3-453-full-header
+js "location.href=location.pathname+'?page=2'; 1"; sleep 12; js "window.__hawlFull(true)"; sleep 6; clr; cap m4-002-full
+adb shell input swipe 300 1200 900 1200 300; sleep 6; clr; cap m5-swipe-next
 js "location.search"
-adb shell input keyevent KEYCODE_BACK; sleep 3; cap m6-after-back
+adb shell input keyevent KEYCODE_BACK; sleep 3; clr; cap m6-after-back
 js "JSON.stringify({full:document.body.classList.contains('qfull')})"
 # الحديثة للمقارنة
-js "var o=JSON.parse(localStorage.getItem('hawl_reader'));o.ed='v2';localStorage.setItem('hawl_reader',JSON.stringify(o));location.href=location.pathname+'?page=454'; 1"; sleep 14; cap m7-454-v2
+js "var o=JSON.parse(localStorage.getItem('hawl_reader'));o.ed='v2';localStorage.setItem('hawl_reader',JSON.stringify(o));location.href=location.pathname+'?page=454'; 1"; sleep 14; clr; cap m7-454-v2
 # ليلي
 adb shell am force-stop $P
 adb shell "run-as $P sh -c 'sed -i \"s#</map>#<int name=\\\"theme_mode\\\" value=\\\"2\\\" /></map>#\" shared_prefs/settings.xml'"
 mushaf "page=454" mushaf true
 js "var o=JSON.parse(localStorage.getItem('hawl_reader'));o.ed='v1';localStorage.setItem('hawl_reader',JSON.stringify(o));location.reload(); 1"; sleep 14
-js "window.__hawlFull(true)"; sleep 6; cap m8-454-dark-full
+js "window.__hawlFull(true)"; sleep 6; clr; cap m8-454-dark-full
 adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -40 > shots/crash.txt || true
 ls -la shots
