@@ -51,6 +51,7 @@ final class AppState: ObservableObject {
     @Published var listenPath = NavigationPath()
     /** طلب فتح صفحة في المصحف (من الفهرس أو «أكمل القراءة» أو الإشعار) */
     @Published var mushafRequest: Int?
+    @Published var mushafImmersive = false     // ملء الشاشة في صفحة المصحف
     /** طلب فتح أداة في صفحة المصحف: «hifz=1» مراجعة الحفظ، «find=1» البحث بالمعنى */
     @Published var mushafExtra: String?
     /** فتح «أذكار بعد الصلاة» من إشعار الأذان */

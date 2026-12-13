@@ -88,6 +88,8 @@ final class HawlSchemeHandler: NSObject, WKURLSchemeHandler {
         "/__hawl/mutashabihat.json": ("mutashabihat", "json", "application/json"),
         "/__hawl/qpc2.json": ("qpc2", "json", "application/json"),
         "/__hawl/qpc2-bsml.ttf": ("qpc2-bsml", "ttf", "font/ttf"),
+        "/__hawl/qpc1.json": ("qpc1", "json", "application/json"),
+        "/__hawl/qpc1-bsml.ttf": ("qpc1-bsml", "ttf", "font/ttf"),
     ]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -171,6 +173,9 @@ final class HawlBridge: NSObject, WKScriptMessageHandler {
             push(u)
         case "settings":
             AppState.shared.show(.settings)
+        case "immersive":
+            // ملء الشاشة في المصحف: يختفي شريط التبويبات وشريط العنوان وشريط الحالة
+            AppState.shared.mushafImmersive = (o["on"] as? Bool) ?? false
         case "diag":
             Store.d.set(o["msg"] as? String ?? "", forKey: "bridge_diag")
         case "speech":
