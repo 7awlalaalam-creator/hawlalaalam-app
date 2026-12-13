@@ -103,13 +103,16 @@ clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/de
 # صفحة المصحف: الطبعة المطبوعة والإطار المزخرف وملء الشاشة
 mushaf "page=454" mushaf true
 sleep 6; clr; cap m1-454-normal
+js "location.href=location.pathname+'?page=1'; 1"; sleep 12; clr; cap m0-001-normal
+js "location.href=location.pathname+'?page=454'; 1"; sleep 12
 js "JSON.stringify({ed:JSON.parse(localStorage.getItem('hawl_reader')).ed, fr:JSON.parse(localStorage.getItem('hawl_reader')).frame, qpc:!!document.querySelector('.fw.qpc'), orn:!!document.querySelector('.fw.qorn'), fam:(document.querySelector('.qp-x')||{}).style&&document.querySelector('.qp-x').style.fontFamily})"
 js "window.__hawlFull(true)"; sleep 6; clr; cap m2-454-full
 dump; grep -c 'text="المصحف"' /tmp/u.xml >> shots/log.txt
 js "location.href=location.pathname+'?page=453'; 1"; sleep 12; js "window.__hawlFull(true)"; sleep 6; clr; cap m3-453-full-header
 js "location.href=location.pathname+'?page=2'; 1"; sleep 12; js "window.__hawlFull(true)"; sleep 6; clr; cap m4-002-full
+js "window.__sw=0; wrap.addEventListener('touchend',function(){window.__sw++}); 1"
 adb shell input swipe 300 1200 900 1200 300; sleep 6; clr; cap m5-swipe-next
-js "location.search"
+js "location.search+' te='+window.__sw"
 adb shell input keyevent KEYCODE_BACK; sleep 3; clr; cap m6-after-back
 js "JSON.stringify({full:document.body.classList.contains('qfull')})"
 # الحديثة للمقارنة
