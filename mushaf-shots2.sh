@@ -110,9 +110,8 @@ js "window.__hawlFull(true)"; sleep 6; clr; cap m2-454-full
 dump; grep -c 'text="المصحف"' /tmp/u.xml >> shots/log.txt
 js "location.href=location.pathname+'?page=453'; 1"; sleep 12; js "window.__hawlFull(true)"; sleep 6; clr; cap m3-453-full-header
 js "location.href=location.pathname+'?page=2'; 1"; sleep 12; js "window.__hawlFull(true)"; sleep 6; clr; cap m4-002-full
-js "window.__sw=0; wrap.addEventListener('touchend',function(){window.__sw++}); 1"
 adb shell input swipe 300 1200 900 1200 300; sleep 6; clr; cap m5-swipe-next
-js "location.search+' te='+window.__sw"
+js "location.search"
 adb shell input keyevent KEYCODE_BACK; sleep 3; clr; cap m6-after-back
 js "JSON.stringify({full:document.body.classList.contains('qfull')})"
 # الحديثة للمقارنة
