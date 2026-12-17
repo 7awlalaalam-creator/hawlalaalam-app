@@ -101,22 +101,23 @@ mushaf() {  # mushaf "query" mode qpc
 
 adb shell settings put secure immersive_mode_confirmations confirmed
 clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; dump; if grep -q 'text="Wait"' /tmp/u.xml; then tapText "Wait"; sleep 1; fi; }
-H(){ adb shell am start -n $P/.HisnActivity "$@" >/dev/null; sleep 4; }
-H; clr; cap h1-index
-adb shell input swipe 540 1800 540 600 400; sleep 2; cap h2-index-scroll
-adb shell am force-stop $P
-H --es q "%D8%B3%D9%81%D8%B1"; sleep 1; cap h3-search-try
-adb shell am force-stop $P
-adb shell "am start -n $P/.HisnActivity --es q 'سفر'" >/dev/null; sleep 4; clr; cap h3-search
-adb shell am force-stop $P
-H --ei ch 125; clr; cap h4-chapter
-dump; tapText "أعوذ"; sleep 1; tapText "أعوذ"; sleep 1; cap h5-counted
+home(){ adb shell am start -n $P/.HomeActivity >/dev/null; sleep 5; adb shell input swipe 540 1700 540 400 400; sleep 2; }
+home; clr; cap h10-home
+dump; tapText "حصن المسلم"; sleep 3; clr; cap h1-index
+adb shell input swipe 540 1700 540 500 400; sleep 2; cap h2-index-scroll
+dump; tapText "الشدائد والمرض"; sleep 2; cap h3-group
+for k in 1 2 3 4 5; do dump; if grep -q 'وجعا' /tmp/u.xml; then break; fi; adb shell input swipe 540 1700 540 700 400; sleep 1; done
+dump; tapText "وجعا"; sleep 3; clr; cap h4-chapter
+dump; tapText "أعوذ"; sleep 1; dump; tapText "أعوذ"; sleep 1; cap h5-counted
 adb shell input swipe 540 1700 540 700 400; sleep 2; cap h6-chapter-bottom
-H --ei ch 27; clr; cap h7-morning
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+dump; tapText "يومك"; sleep 2; for k in 1 2 3; do dump; if grep -q 'أذكار الصباح' /tmp/u.xml; then break; fi; adb shell input swipe 540 1700 540 700 400; sleep 1; done
+dump; tapText "أذكار الصباح"; sleep 3; cap h7-morning
 adb shell am force-stop $P
 adb shell "run-as $P sh -c 'sed -i \"s#</map>#<int name=\\\"theme_mode\\\" value=\\\"2\\\" /></map>#\" shared_prefs/settings.xml'"
-H --ei ch 125; clr; cap h8-dark
-adb shell am start -n $P/.ToolsActivity >/dev/null; sleep 4; clr; cap h9-tools
-adb shell am start -n $P/.HomeActivity >/dev/null; sleep 5; adb shell input swipe 540 1700 540 500 400; sleep 2; clr; cap h10-home
+home; dump; tapText "حصن المسلم"; sleep 3; clr; cap h8-dark-index
+dump; tapText "الشدائد والمرض"; sleep 2
+for k in 1 2 3 4 5; do dump; if grep -q 'وجعا' /tmp/u.xml; then break; fi; adb shell input swipe 540 1700 540 700 400; sleep 1; done
+dump; tapText "وجعا"; sleep 3; clr; cap h9-dark-chapter
 adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -40 > shots/crash.txt || true
 ls -la shots
