@@ -35,6 +35,9 @@ targets:
       # الأذكار دون إنترنت (نفس ملف أندرويد ونصوص صفحة الموقع)
       - path: ../app/src/main/assets/azkar.json
         buildPhase: resources
+      # حصن المسلم كاملًا دون إنترنت (نفس ملف أندرويد)
+      - path: ../app/src/main/assets/hisn.json
+        buildPhase: resources
       # الأحاديث الصحيحة دون إنترنت (نفس ملفات أندرويد)
       - path: ../app/src/main/assets/hadith/hadith-bukhari.deflate
         buildPhase: resources

@@ -19,6 +19,7 @@ enum Screen: Hashable {
     case player(String)
     case journey
     case azkar(String?)
+    case hisn(Int?)                // حصن المسلم: nil = الفهرس، وإلا رقم الباب
     case tafsir(Int, Int)
     case family(String?)
     case reciter(Int)

@@ -473,7 +473,7 @@ struct TodayView: View {
     /** أكثر أربع أدوات استخدامًا؛ الباقي في شاشة «الأدوات» */
     private var toolsRow: some View {
         HStack(spacing: 8) {
-            NavigationLink(value: Screen.mood(nil)) { ToolTile(title: L("آية لحالك"), systemImage: "heart") }
+            NavigationLink(value: Screen.hisn(nil)) { HisnTile() }
             NavigationLink(value: Screen.azkar(nil)) { ToolTile(title: L("الأذكار"), systemImage: "sun.and.horizon") }
             NavigationLink(value: Screen.qibla) { ToolTile(title: L("القبلة"), systemImage: "location.north.circle") }
             NavigationLink(value: Screen.tasbeeh) { ToolTile(title: L("المسبحة"), systemImage: "circle.grid.cross") }

@@ -141,6 +141,8 @@ struct ScreenView: View {
         case .player(let url): PlayerView(url: url)
         case .journey: JourneyView()
         case .azkar(let s): AzkarView(section: s)
+        case .hisn(let n):
+            if let n { HisnChapterView(n: n).id(n) } else { HisnIndexView() }
         case .tafsir(let s, let a): TafsirView(surah: s, ayah: a)
         case .family(let id): FamilyListView(openID: id)
         case .reciter(let id): ReciterView(id: id)
