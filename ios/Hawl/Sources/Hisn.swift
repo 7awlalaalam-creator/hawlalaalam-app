@@ -10,7 +10,42 @@ struct HisnItem: Decodable, Hashable {
     let f: String?
     let h: String?
     let n: String?
+    let q: [[Int]]?
     var note: String { n ?? "" }
+
+    /** الآيات (مع البسملة قبل كل سورة تبدأ من أولها) بأرقامها، من نص المصحف */
+    var quran: String? {
+        guard let q, !q.isEmpty else { return nil }
+        var parts: [String] = []
+        for r in q where r.count == 3 {
+            var seg = ""
+            if r[1] == 1 && r[0] != 1 && r[0] != 9, let bs = Quran.verse(1, 1) { seg = bs + "\n" }
+            seg += (r[1]...max(r[1], r[2])).compactMap { a in Quran.verse(r[0], a).map { Quran.withNumber($0, a) } }.joined(separator: " ")
+            parts.append(seg)
+        }
+        return parts.joined(separator: "\n")
+    }
+
+    private var split: (String, String)? {
+        guard let r = x.range(of: "{Q}") else { return nil }
+        return (String(x[..<r.lowerBound]).trimmingCharacters(in: .whitespaces), String(x[r.upperBound...]).trimmingCharacters(in: .whitespaces))
+    }
+
+    /** النص كاملًا (للنسخ والمشاركة والبحث) */
+    var plain: String {
+        guard let sp = split else { return x }
+        return [sp.0, quran ?? "", sp.1].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    /** النص للعرض: الآيات بخط المجمع داخل النص */
+    func display(_ size: CGFloat) -> Text {
+        guard let sp = split else { return Text(x).font(AppFont.amiri(size)) }
+        var t = Text("")
+        if !sp.0.isEmpty { t = t + Text(sp.0 + "\n").font(AppFont.amiri(size)) }
+        t = t + Text(quran ?? "…").font(AppFont.quran(size + 2))
+        if !sp.1.isEmpty { t = t + Text("\n" + sp.1).font(AppFont.amiri(size)) }
+        return t
+    }
     var text: String { x }
     var count: Int { max(1, c ?? 1) }
     var source: String { s ?? "" }
@@ -87,7 +122,7 @@ enum Hisn {
     }
 
     static func shareText(_ c: HisnChapter, _ it: HisnItem) -> String {
-        var t = c.plain + "\n\n" + it.text
+        var t = c.plain + "\n\n" + it.plain
         if it.count > 1 { t += "\n(" + repLabel(it.count) + ")" }
         if !it.source.isEmpty { t += "\n[" + it.source + "]" }
         return t + L("\n\nمن «حصن المسلم» في تطبيق «القرآن حول العالم»:\n") + "https://7awlalaalam.com/quran/app"
@@ -240,7 +275,7 @@ struct HisnIndexView: View {
                 let c = h.c, it = h.it
                 NavigationLink(value: Screen.hisn(c.n)) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(it.text).font(AppFont.amiri(17)).foregroundColor(Palette.ink).lineLimit(3).lineSpacing(6)
+                        Text(it.x.replacingOccurrences(of: "{Q}", with: L("(آيات من القرآن)"))).font(AppFont.amiri(17)).foregroundColor(Palette.ink).lineLimit(3).lineSpacing(6)
                             .multilineTextAlignment(.leading)
                         Text(L("في باب «") + c.plain + "»").font(AppFont.ui(12)).foregroundColor(Palette.muted)
                     }
@@ -380,8 +415,8 @@ struct HisnChapterView: View {
                     if !it.note.isEmpty {
                         Text(it.note).font(AppFont.ui(13, 700)).foregroundColor(Palette.goldKey)
                     }
-                    Text(it.text).font(AppFont.amiri(it.text.count > 400 ? 18 : 21)).foregroundColor(Palette.ink)
-                        .lineSpacing(9).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    it.display(it.plain.count > 1500 ? 17 : it.plain.count > 400 ? 18 : 21).foregroundColor(Palette.ink)
+                        .lineSpacing(6).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     if it.count > 1 {
                         Text(Hisn.repLabel(it.count)).font(AppFont.ui(13, 500)).foregroundColor(Palette.muted)
                     }
@@ -389,7 +424,7 @@ struct HisnChapterView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(it.text)
+            .accessibilityLabel(it.plain)
             .accessibilityValue(done ? L("تم") : ar(v) + L(" من ") + ar(it.count))
             .accessibilityHint(L("اضغط مرتين للعدّ"))
 
@@ -404,7 +439,7 @@ struct HisnChapterView: View {
                     .font(AppFont.ui(12)).foregroundColor(Palette.muted).lineLimit(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 tool("doc.on.doc", L("نسخ")) {
-                    UIPasteboard.general.string = it.text + (it.source.isEmpty ? "" : "\n[" + it.source + "]")
+                    UIPasteboard.general.string = it.plain + (it.source.isEmpty ? "" : "\n[" + it.source + "]")
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                 }
                 tool("photo", L("مشاركة كصورة")) { shareImage(c, it) }
@@ -462,7 +497,7 @@ struct HisnShareCard: View {
     }
 
     var body: some View {
-        let len = item.text.count
+        let len = item.plain.count
         let size: CGFloat = len > 420 ? 13 : len > 240 ? 16 : len > 120 ? 19 : 23
         ZStack {
             Color(hex: 0xFFFDF8)
@@ -478,7 +513,7 @@ struct HisnShareCard: View {
                     Rectangle().fill(Color(hex: 0xC9A876)).frame(width: 36, height: 1)
                 }
                 Spacer(minLength: 4)
-                Text(item.text).font(AppFont.amiri(size)).foregroundColor(Color(hex: 0x123640))
+                item.display(size).foregroundColor(Color(hex: 0x123640))
                     .multilineTextAlignment(.center).lineSpacing(size * 0.45).minimumScaleFactor(0.5)
                 Spacer(minLength: 4)
                 Text((item.count > 1 ? Hisn.repLabel(item.count) + L(" · ") : "") + ar(item.source))
