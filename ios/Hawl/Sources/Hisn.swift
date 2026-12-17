@@ -9,6 +9,8 @@ struct HisnItem: Decodable, Hashable {
     let s: String?
     let f: String?
     let h: String?
+    let n: String?
+    var note: String { n ?? "" }
     var text: String { x }
     var count: Int { max(1, c ?? 1) }
     var source: String { s ?? "" }
@@ -374,6 +376,9 @@ struct HisnChapterView: View {
                             .foregroundColor(done ? Palette.logoBg : .white)
                             .padding(.horizontal, 12).padding(.vertical, 4)
                             .background(Capsule().fill(done ? AnyShapeStyle(Palette.gold) : AnyShapeStyle(Palette.primaryGrad)))
+                    }
+                    if !it.note.isEmpty {
+                        Text(it.note).font(AppFont.ui(13, 700)).foregroundColor(Palette.goldKey)
                     }
                     Text(it.text).font(AppFont.amiri(it.text.count > 400 ? 18 : 21)).foregroundColor(Palette.ink)
                         .lineSpacing(9).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
