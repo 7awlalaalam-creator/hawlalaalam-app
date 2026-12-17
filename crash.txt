@@ -1,0 +1,40 @@
+12-17 22:14:06.622   952   952 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-17 22:14:06.622   970   970 I AidlLazyServiceRegistrar: Registering service android.hardware.gnss.IGnss/default
+12-17 22:14:06.625   523   908 I ActivityManager: Process WebViewLoader-x86_64 (pid 952) has died: psvc PER 
+12-17 22:14:06.883     0     0 I servicemanager: Found android.hardware.gnss.IGnss/default in device VINTF manifest.
+12-17 22:14:06.625   523   541 D DisplayManagerService: Drop pending events for gone uid 1037
+12-17 22:14:06.626   523   908 D OomAdjuster: Not killing cached processes
+12-17 22:14:06.627   523   554 I libprocessgroup: Successfully killed process cgroup uid 1037 pid 952 in 0ms
+12-17 22:14:06.628   523   606 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10179; state: ENABLED
+12-17 22:14:06.628   523   606 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10122; state: ENABLED
+12-17 22:14:06.629   523   523 D GnssJni : Successfully got GNSS AIDL handle. Version=2.
+12-17 22:14:06.629   337   337 D Zygote  : Forked child process 983
+12-17 22:14:06.887     0     0 I BpBinder: onLastStrongRef automatically unlinking death recipients:
+12-17 22:14:06.630   337   337 I Zygote  : Process 952 exited cleanly (0)
+12-17 22:14:06.630   523   587 W ZygoteProcess: Got error connecting to zygote, retrying. msg= Connection refused
+12-17 22:14:06.633   983   983 I webview_zygote: Using CollectorTypeCC GC.
+12-17 22:14:06.633   983   983 I WebViewZygoteInit: Starting WebViewZygoteInit
+--
+12-17 22:14:25.962  3620  3620 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 22:14:25.974  3620  3620 I AndroidRuntime: Using default boot image
+12-17 22:14:25.976  3620  3620 I AndroidRuntime: Leaving lock profiling enabled
+12-17 22:14:25.992  3620  3620 I app_process: Core platform API reporting enabled, enforcing=false
+12-17 22:14:25.995  3620  3620 I app_process: Using CollectorTypeCC GC.
+12-17 22:14:26.017  2802  2875 I DialerVoicemailModule: com.android.voicemail.impl.VoicemailModule.provideVoicemailClient:79 providing VoicemailClientImpl [CONTEXT enable_persistent_logger=true ]
+12-17 22:14:26.019  2802  2802 W .android.dialer: Long monitor contention with owner BG Thread #0 (2875) at java.lang.Object uyy.a()(PG:2) waiters=1 in java.lang.Object uyy.a() for 289ms
+12-17 22:14:26.022  2802  2802 I DialerDialerVisualVoicemailService: com.android.voicemail.impl.DialerVisualVoicemailService.onBoot:258 onBoot [CONTEXT enable_persistent_logger=true ]
+12-17 22:14:26.097   523  2009 W system_server: Long monitor contention with owner binder:523_15 (2075) at android.util.Pair com.android.server.am.ProcessList.getNumForegroundServices()(ProcessList.java:5416) waiters=6 in void com.android.server.am.ActivityManagerService.attachApplication(android.app.IApplicationThread, long) for 120ms
+12-17 22:14:26.098   523  2009 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10146; state: DISABLED
+12-17 22:14:26.098   523  2009 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10146; state: DISABLED
+12-17 22:14:26.107  1445  3359 I SingleHostAsyncVerifier: Verification result: checking for a statement with source # dmsa@428e23b9, relation delegate_permission/common.handle_all_urls, and target # dmsa@7a034b22 --> false. [CONTEXT service_id=244 ]
+12-17 22:14:26.107  1445  1484 I SingleHostAsyncVerifier: Verification result: checking for a statement with source # dmsa@e3bff04e, relation delegate_permission/common.handle_all_urls, and target # dmsa@7a034b22 --> false. [CONTEXT service_id=244 ]
+12-17 22:14:26.107  1445  3372 I IntentFilterIntentOp: Verification 2 complete. Success:false. Failed hosts:7awlalaalam.com,www.7awlalaalam.com. [CONTEXT service_id=244 ]
+12-17 22:14:26.112  1445  3262 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000000/AdsDynamite.apk Binary XML file line #15
+12-17 22:14:26.114  3618  3618 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10146; state: ENABLED
+12-17 22:14:26.114  3618  3618 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10146; state: ENABLED
+12-17 22:14:26.121   523  2315 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10146; state: ENABLED
+--
+12-17 22:14:26.442  3620  3620 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-17 22:14:26.442  3620  3620 W Monkey  : args: [-p, com.hawlalaalam.quran, -c, android.intent.category.LAUNCHER, 1]
+12-17 22:14:26.442  3620  3620 W Monkey  :  arg: "-p"
+12-17 22:14:26.442  3620  3620 W Monkey  :  arg: "com.hawlalaalam.quran"

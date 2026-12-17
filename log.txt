@@ -1,0 +1,4 @@
+tap الاستيقاظ -> 540 814
+cap q1-wake
+cap q2-wake
+cap q3-wake
