@@ -101,10 +101,15 @@ mushaf() {  # mushaf "query" mode qpc
 
 adb shell settings put secure immersive_mode_confirmations confirmed
 clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; dump; if grep -q 'text="Wait"' /tmp/u.xml; then tapText "Wait"; sleep 1; fi; }
-TAG=${TAG:-before}
+TAG=${TAG:-after}
 mushaf "page=596" read false
 js "localStorage.setItem('hawl_reader', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('hawl_reader')||'{}'),{mode:'read',tr:'en_saheeh'}))); location.reload(); 1"
 sleep 15; clr; cap tr-$TAG-1
 adb shell input swipe 540 1700 540 900 400; sleep 2; cap tr-$TAG-2
-js "sourcesSheet && sourcesSheet(); 1"; sleep 3; cap src-$TAG
+js "window.scrollTo(0,document.body.scrollHeight); 1"; sleep 2; cap tr-$TAG-3
+js "document.getElementById('slAa').click(); setTimeout(function(){var b=document.getElementById('rsSrc'); if(b) b.click();},1200); 1"; sleep 4; cap src-$TAG
+adb shell input swipe 540 1800 540 700 400; sleep 2; cap src-$TAG-2
+mushaf "page=596" read false
+js "localStorage.setItem('hawl_reader', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('hawl_reader')||'{}'),{mode:'read',tr:'fr_rashid'}))); location.reload(); 1"
+sleep 25; clr; cap tr-$TAG-fr
 ls -la shots

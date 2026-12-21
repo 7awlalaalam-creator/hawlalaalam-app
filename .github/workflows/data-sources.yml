@@ -10,6 +10,9 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
       - name: الجلب
         run: |
           mkdir -p out && cd out
@@ -39,6 +42,35 @@ jobs:
             done
           done
           ls -la | head -60
+      - name: مقارنة الإصدارات بالملفات المعتمدة في التطبيق
+        run: |
+          python3 - <<'PY'
+          import json, gzip, glob, re, os
+          os.chdir('out')
+          lists = {}
+          for f in glob.glob('qe-list-*.json'):
+              try:
+                  for t in json.load(open(f))['translations']: lists[t['key']] = t
+              except Exception: pass
+          bad = 0
+          for f in sorted(glob.glob('../repo/data/tr-*.json.gz')):
+              o = json.load(gzip.open(f))
+              if o.get('key'):
+                  cur = lists.get(o['key'], {}).get('version')
+                  ok = cur == o.get('ver')
+                  print(('::notice::' if ok else '::warning::') + f"QuranEnc {o['key']}: in app v{o.get('ver')} / now v{cur}")
+              else:
+                  tz = re.search(r'\(([^)]+)\)', o.get('src', ''))
+                  t = tz.group(1) if tz else ''
+                  cur = ''
+                  if os.path.exists(f'tanzil-{t}.txt'):
+                      m = re.search(r'Last Update:\s*(.+)', open(f'tanzil-{t}.txt', encoding='utf-8').read())
+                      cur = m.group(1).strip() if m else ''
+                  ok = cur == o.get('updated')
+                  print(('::notice::' if ok else '::warning::') + f"Tanzil {t}: in app {o.get('updated')} / now {cur}")
+              bad += 0 if ok else 1
+          print(f'::notice::mismatches={bad}')
+          PY
       - name: الحفظ في فرع ci-sources
         run: |
           cd out
