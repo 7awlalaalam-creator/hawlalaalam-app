@@ -1,0 +1,96 @@
+name: لقطات آيفون للموقع والحملات (دون رفع)
+# يبني نسخة للمحاكي من آخر كود (تحديث رمضان)، ويصوّر الشاشات بالعربية على أحدث آيفون Pro Max بدقة كاملة.
+# مدينة عامة (مكة المكرمة) ولا بيانات شخصية. تُضاف ShotHelper.swift إلى نسخة التصوير فقط ولا تدخل التطبيق المنشور.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: بيانات المصحف من مشروع أندرويد
+        run: |
+          Z=$(ls *.zip | grep -vi keys | head -1)
+          unzip -o -q "$Z" -d /tmp/p
+          R=$(dirname "$(find /tmp/p -name settings.gradle.kts | head -1)")
+          cp -r "$R"/app .
+
+      - name: تجهيز نسخة التصوير (بلا تعديل على التطبيق المنشور)
+        working-directory: ios
+        run: |
+          cp ci/ShotHelper.swift Hawl/Sources/ShotHelper.swift
+          python3 - <<'PY'
+          p = 'Hawl/Sources/HawlApp.swift'; s = open(p).read()
+          a = '        if !HawlApp.routeOpened, let r = UserDefaults.standard.string(forKey: "open_route")'
+          assert a in s; s = s.replace(a, '        ShotHelper.run()\n' + a, 1); open(p, 'w').write(s)
+          p = 'Hawl/Sources/WebViews.swift'; s = open(p).read()
+          a = '            + mushafStrings\n'
+          assert a in s; s = s.replace(a, '            + mushafStrings + (UserDefaults.standard.string(forKey: "shot_js") ?? "")\n', 1); open(p, 'w').write(s)
+          PY
+
+      - name: البناء للمحاكي
+        working-directory: ios
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          set -o pipefail
+          xcodebuild -project Hawl.xcodeproj -scheme Hawl -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: التصوير
+        working-directory: ios
+        run: |
+          APP=build/dd/Build/Products/Debug-iphonesimulator/Hawl.app
+          BID=com.hawlalaalam.quran
+          TYPE=$(xcrun simctl list devicetypes | grep -E "iPhone 1[6-9] Pro Max" | tail -1 | sed -E 's/ \(com\.apple.*//')
+          echo "::notice title=device::$TYPE"
+          UDID=$(xcrun simctl create shots "$TYPE")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl location "$UDID" set 21.4225,39.8262 || true
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant notifications $BID || true
+          xcrun simctl privacy "$UDID" grant location $BID || true
+          mkdir -p shots
+          sleep 40
+          BASE=(-AppleLanguages '(ar)' -AppleLocale ar_SA -welcomed '<true/>' -tour_v '<integer>99</integer>'
+                -lat '<real>21.4225</real>' -lng '<real>39.8262</real>' -city 'مكة المكرمة' -country 'SA')
+          rs(){ echo "try{localStorage.setItem('hawl_reader',JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('hawl_reader')||'{}'),$1)))}catch(e){};"; }
+          shot(){   # $1 الاسم، $2 المسار، $3 الانتظار، $4 shot، $5 shot_js
+            xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
+            xcrun simctl launch "$UDID" $BID "${BASE[@]}" -open_route "$2" -shot "${4:-none}" -shot_js "${5:-}" >/dev/null
+            sleep "$3"
+            xcrun simctl io "$UDID" screenshot "shots/$1.png"
+            echo "::notice::$1 $(sips -g pixelWidth -g pixelHeight shots/$1.png | awk '/pixel/{printf $2" "}')"
+          }
+          shot 01-home "today" 20
+          shot 02-mushaf "mushaf?page=1" 16 none "$(rs "{mode:'mushaf',ed:'v1',frame:'orn'}")"
+          shot 03-tajweed "mushaf?page=2" 16 none "$(rs "{mode:'tajweed'}")"
+          shot 04-tafsir "mushaf?page=42" 16 none "$(rs "{mode:'tafsir',taf:'muyassar'}")"
+          shot 05-tafsir-list "mushaf?page=1" 18 none "$(rs "{mode:'read'}")addEventListener('load',function(){setTimeout(function(){var a=document.getElementById('slAa');if(a)a.click();setTimeout(function(){var b=document.getElementById('rsLib');if(b)b.click();},1500);},4000);});"
+          shot 06-translation "mushaf?page=596" 18 none "$(rs "{mode:'read',tr:'en_saheeh'}")"
+          shot 07-reciters "listen" 16
+          shot 08-player "listen" 30 player
+          shot 09-khatma "khatma" 12 khatma
+          shot 10-prayer "prayer" 12
+          shot 11-qibla "qibla" 12
+          shot 12-adhkar "azkar" 12
+          shot 12-ayah-card "today" 22 versecard
+          shot 13-kids "open?u=https%3A%2F%2F7awlalaalam.com%2Fquran-kids-ar.html" 25
+          xcrun simctl ui "$UDID" appearance dark
+          shot 14-dark "mushaf?page=1" 18 none "$(rs "{mode:'mushaf',ed:'v1',frame:'orn'}")"
+          ls -la shots
+
+      - name: الحفظ في فرع ios-shots
+        working-directory: ios/shots
+        run: |
+          zip -q ../hawl-screenshots.zip *.png && mv ../hawl-screenshots.zip .
+          git init -q && git checkout -q -b ios-shots && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "shots ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-shots
