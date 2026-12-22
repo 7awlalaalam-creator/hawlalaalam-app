@@ -3,11 +3,13 @@ name: لقطات آيفون للموقع والحملات (دون رفع)
 # مدينة عامة (مكة المكرمة) ولا بيانات شخصية. تُضاف ShotHelper.swift إلى نسخة التصوير فقط ولا تدخل التطبيق المنشور.
 on:
   workflow_dispatch:
+    inputs:
+      runner: { description: 'جهاز البناء', default: 'macos-15' }
 permissions:
   contents: write
 jobs:
   shots:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +20,12 @@ jobs:
           unzip -o -q "$Z" -d /tmp/p
           R=$(dirname "$(find /tmp/p -name settings.gradle.kts | head -1)")
           cp -r "$R"/app .
+
+      - name: اختيار أحدث Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$X" ] || X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
 
       - name: منصة watchOS (تطبيق الساعة جزء من البناء)
         run: |
