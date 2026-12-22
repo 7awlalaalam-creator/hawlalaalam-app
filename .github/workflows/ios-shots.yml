@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       runner: { description: 'جهاز البناء', default: 'macos-15' }
+      only: { description: 'أسماء اللقطات فقط (فارغ = الكل)', default: '' }
 permissions:
   contents: write
 jobs:
@@ -75,7 +76,9 @@ jobs:
           BASE=(-AppleLanguages '(ar)' -AppleLocale ar_SA -app_lang ar -welcomed '<true/>' -tour_v '<integer>99</integer>'
                 -lat '<real>21.4225</real>' -lng '<real>39.8262</real>' -city 'مكة المكرمة' -country 'SA')
           rs(){ echo "try{localStorage.setItem('hawl_reader',JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('hawl_reader')||'{}'),$1)))}catch(e){};"; }
+          ONLY="${{ inputs.only }}"
           shot(){   # $1 الاسم، $2 المسار، $3 الانتظار، $4 shot، $5 shot_js
+            if [ -n "$ONLY" ] && ! echo " $ONLY " | grep -q " $1 "; then return; fi
             xcrun simctl terminate "$UDID" $BID 2>/dev/null || true
             xcrun simctl launch "$UDID" $BID "${BASE[@]}" -open_route "$2" -shot "${4:-none}" -shot_js "${5:-}" >/dev/null
             sleep "$3"
@@ -83,9 +86,9 @@ jobs:
             echo "::notice::$1 $(sips -g pixelWidth -g pixelHeight shots/$1.png | awk '/pixel/{printf $2" "}')"
           }
           shot 01-home "today" 25
-          shot 02-mushaf "mushaf?page=1" 40 none "$(rs "{mode:'mushaf',ed:'v1',frame:'orn'}")"
+          shot 02-mushaf "mushaf?page=1" 40 none "$(rs "{mode:'read',tr:''}")"
           shot 03-tajweed "mushaf?page=2" 40 none "$(rs "{mode:'tajweed'}")"
-          shot 04-tafsir "mushaf?page=42" 40 none "$(rs "{mode:'tafsir',taf:'muyassar'}")"
+          shot 04-tafsir "tafsir?s=2&a=255" 20
           shot 05-tafsir-list "mushaf?page=1" 30 none "$(rs "{mode:'read'}")addEventListener('load',function(){setTimeout(function(){var a=document.getElementById('slAa');if(a)a.click();setTimeout(function(){var b=document.getElementById('rsLib');if(b)b.click();},1500);},4000);});"
           shot 06-translation "mushaf?page=596" 30 none "$(rs "{mode:'read',tr:'en_saheeh'}")"
           shot 07-reciters "listen" 20
@@ -101,6 +104,7 @@ jobs:
           ls -la shots
 
       - name: لقطة ساعة آبل
+        if: ${{ inputs.only == '' }}
         continue-on-error: true
         timeout-minutes: 15
         working-directory: ios
@@ -122,6 +126,7 @@ jobs:
         if: always()
         working-directory: ios/shots
         run: |
-          zip -q ../hawl-screenshots.zip *.png && mv ../hawl-screenshots.zip .
+          if [ -n "${{ inputs.only }}" ]; then git clone -q --depth 1 -b ios-shots "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/old && for f in /tmp/old/*.png; do [ -e "$(basename $f)" ] || cp "$f" .; done; fi
+          rm -f hawl-screenshots.zip; zip -q ../hawl-screenshots.zip *.png && mv ../hawl-screenshots.zip .
           git init -q && git checkout -q -b ios-shots && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "shots ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-shots
