@@ -72,7 +72,7 @@ jobs:
           xcrun simctl privacy "$UDID" grant location $BID || true
           mkdir -p shots
           sleep 40
-          BASE=(-AppleLanguages '(ar)' -AppleLocale ar_SA -welcomed '<true/>' -tour_v '<integer>99</integer>'
+          BASE=(-AppleLanguages '(ar)' -AppleLocale ar_SA -app_lang ar -welcomed '<true/>' -tour_v '<integer>99</integer>'
                 -lat '<real>21.4225</real>' -lng '<real>39.8262</real>' -city 'مكة المكرمة' -country 'SA')
           rs(){ echo "try{localStorage.setItem('hawl_reader',JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('hawl_reader')||'{}'),$1)))}catch(e){};"; }
           shot(){   # $1 الاسم، $2 المسار، $3 الانتظار، $4 shot، $5 shot_js
@@ -82,22 +82,22 @@ jobs:
             xcrun simctl io "$UDID" screenshot "shots/$1.png"
             echo "::notice::$1 $(sips -g pixelWidth -g pixelHeight shots/$1.png | awk '/pixel/{printf $2" "}')"
           }
-          shot 01-home "today" 20
-          shot 02-mushaf "mushaf?page=1" 16 none "$(rs "{mode:'mushaf',ed:'v1',frame:'orn'}")"
-          shot 03-tajweed "mushaf?page=2" 16 none "$(rs "{mode:'tajweed'}")"
-          shot 04-tafsir "mushaf?page=42" 16 none "$(rs "{mode:'tafsir',taf:'muyassar'}")"
-          shot 05-tafsir-list "mushaf?page=1" 18 none "$(rs "{mode:'read'}")addEventListener('load',function(){setTimeout(function(){var a=document.getElementById('slAa');if(a)a.click();setTimeout(function(){var b=document.getElementById('rsLib');if(b)b.click();},1500);},4000);});"
-          shot 06-translation "mushaf?page=596" 18 none "$(rs "{mode:'read',tr:'en_saheeh'}")"
-          shot 07-reciters "listen" 16
+          shot 01-home "today" 25
+          shot 02-mushaf "mushaf?page=1" 40 none "$(rs "{mode:'mushaf',ed:'v1',frame:'orn'}")"
+          shot 03-tajweed "mushaf?page=2" 40 none "$(rs "{mode:'tajweed'}")"
+          shot 04-tafsir "mushaf?page=42" 40 none "$(rs "{mode:'tafsir',taf:'muyassar'}")"
+          shot 05-tafsir-list "mushaf?page=1" 30 none "$(rs "{mode:'read'}")addEventListener('load',function(){setTimeout(function(){var a=document.getElementById('slAa');if(a)a.click();setTimeout(function(){var b=document.getElementById('rsLib');if(b)b.click();},1500);},4000);});"
+          shot 06-translation "mushaf?page=596" 30 none "$(rs "{mode:'read',tr:'en_saheeh'}")"
+          shot 07-reciters "listen" 20
           shot 08-player "listen" 30 player
           shot 09-khatma "khatma" 12 khatma
           shot 10-prayer "prayer" 12
           shot 11-qibla "qibla" 12
           shot 12-adhkar "azkar" 12
-          shot 12-ayah-card "today" 22 versecard
-          shot 13-kids "open?u=https%3A%2F%2F7awlalaalam.com%2Fquran-kids-ar.html" 25
+          shot 12-ayah-card "today" 25 versecard
+          shot 13-kids "open?u=https%3A%2F%2F7awlalaalam.com%2Fquran%2Fquran-kids-ar.html" 30
           xcrun simctl ui "$UDID" appearance dark
-          shot 14-dark "mushaf?page=1" 18 none "$(rs "{mode:'mushaf',ed:'v1',frame:'orn'}")"
+          shot 14-dark "mushaf?page=1" 35 none "$(rs "{mode:'mushaf',ed:'v1',frame:'orn'}")"
           ls -la shots
 
       - name: لقطة ساعة آبل
@@ -114,7 +114,7 @@ jobs:
           W=$(xcrun simctl create wshots "$WT" "$WR")
           xcrun simctl boot "$W"; xcrun simctl bootstatus "$W" -b || sleep 30
           xcrun simctl install "$W" "$WAPP"
-          A=(-AppleLanguages '(ar)' -lat '<real>21.4225</real>' -lng '<real>39.8262</real>' -city 'مكة المكرمة' -country 'SA' -w_k_active '<true/>' -w_k_done '<integer>8</integer>' -w_k_target '<integer>20</integer>' -w_k_line 'بقي ١٢ صفحة · من صفحة ٢٨٢' -w_tasbeeh '<integer>33</integer>')
+          A=(-AppleLanguages '(ar)' -app_lang ar -lat '<real>21.4225</real>' -lng '<real>39.8262</real>' -city 'مكة المكرمة' -country 'SA' -w_k_active '<true/>' -w_k_done '<integer>8</integer>' -w_k_target '<integer>20</integer>' -w_k_line 'بقي ١٢ صفحة · من صفحة ٢٨٢' -w_tasbeeh '<integer>33</integer>')
           SIMCTL_CHILD_TZ=Asia/Riyadh xcrun simctl launch "$W" com.hawlalaalam.quran.watchkitapp "${A[@]}"; sleep 15
           xcrun simctl io "$W" screenshot shots/15-watch.png || true
 
