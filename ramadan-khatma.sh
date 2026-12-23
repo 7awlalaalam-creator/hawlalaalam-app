@@ -104,7 +104,7 @@ clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/de
 # ختمة رمضان (قبل رمضان بـ٢٠ يومًا) + الورد على الصلوات — والختمة الحالية جارية
 tool "ختمتي" 5
 cap rk-1-running
-tapText "جهّز ختمة رمضان" exact; sleep 2; cap rk-2-setup
+tapText "جهّز ختمة رمضان" exact; sleep 3; cap rk-2-setup; adb logcat -d -t 300 | grep -A8 "FATAL" >> shots/log.txt
 dump; grep -o 'text="[^"]*"' /tmp/u.xml | head -30 >> shots/log.txt
 findText "قسّم وردي على الصلوات"; sleep 1
 dump; B=$(python3 - <<'PY'
