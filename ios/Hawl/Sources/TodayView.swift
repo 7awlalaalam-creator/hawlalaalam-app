@@ -139,6 +139,7 @@ struct TodayView: View {
         }
         .padding(16)
         .background(PatternBackground().clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)))
+        .sheen(radius: 24, onGold: false)
         .shadow(color: Color(hex: 0x123640, alpha: 0.18), radius: 10, y: 5)
     }
 
@@ -178,6 +179,7 @@ struct TodayView: View {
                     .padding(14)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Self.prayerFill))
+                    .sheen(radius: 20, onGold: true)
                 }
                 .accessibilityLabel("الصلاة القادمة \(Prayer.displayName(idx, on: at)) \(formatTime(at))، اضغط لعرض المواقيت")
             }
@@ -193,6 +195,7 @@ struct TodayView: View {
                 .padding(14)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Self.prayerFill))
+                .sheen(radius: 20, onGold: true)
             }
         }
     }
@@ -333,6 +336,7 @@ struct TodayView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 18).padding(.vertical, 16)
                 .background(RoundedRectangle(cornerRadius: 22).fill(Palette.darkGrad))
+                .sheen(radius: 22, onGold: false)
             )
         }
         return AnyView(
@@ -368,6 +372,7 @@ struct TodayView: View {
             }
             .padding(.horizontal, 18).padding(.vertical, 16)
             .background(RoundedRectangle(cornerRadius: 22).fill(Palette.darkGrad))
+            .sheen(radius: 22, onGold: false)
         )
     }
 
@@ -441,6 +446,7 @@ struct TodayView: View {
         }
         .padding(.horizontal, 18).padding(.vertical, 14)
         .background(PatternBackground().clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)))
+        .sheen(radius: 24, onGold: false)
     }
 
     private func glassPill(_ t: String) -> some View {

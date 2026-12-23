@@ -194,3 +194,27 @@ enum Share {
         top.present(vc, animated: true)
     }
 }
+
+
+/// لمسة الخط المضيء: خط ضوء رفيع أعلى البطاقة الداكنة يبهت نحو الطرفين + حدّ ذهبي باهت
+struct Sheen: ViewModifier {
+    let radius: CGFloat
+    let onGold: Bool
+    func body(content: Content) -> some View {
+        content.overlay(
+            ZStack(alignment: .top) {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(onGold ? Color.white.opacity(0.2) : Color(red: 0.79, green: 0.66, blue: 0.46).opacity(0.28), lineWidth: 1)
+                LinearGradient(colors: [.clear, onGold ? Color.white.opacity(0.9) : Color(red: 1, green: 0.92, blue: 0.75).opacity(0.85), .clear],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 1)
+                    .padding(.horizontal, radius * 0.6)
+            }
+            .allowsHitTesting(false)
+        )
+    }
+}
+
+extension View {
+    func sheen(radius: CGFloat, onGold: Bool = false) -> some View { modifier(Sheen(radius: radius, onGold: onGold)) }
+}
