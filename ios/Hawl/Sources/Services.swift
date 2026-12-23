@@ -610,6 +610,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /** اختصار من أيقونة التطبيق فُتح به التطبيق */
     static var pendingShortcut: String?
 
+    /** اتجاهات الشاشة المسموحة: عمودي في كل التطبيق، والمصحف يسمح بالعرض (القراءة بخط أكبر) */
+    static var orientations: UIInterfaceOrientationMask = UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Self.orientations
+    }
+
+    /** يغيّر الاتجاهات المسموحة، ويدير الشاشة إلى اتجاه معيّن إن طُلب */
+    @MainActor static func setOrientations(_ mask: UIInterfaceOrientationMask, rotateTo: UIInterfaceOrientationMask? = nil) {
+        if UIDevice.current.userInterfaceIdiom == .pad { return }
+        orientations = mask
+        for scene in UIApplication.shared.connectedScenes {
+            guard let ws = scene as? UIWindowScene else { continue }
+            ws.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            if let r = rotateTo { ws.requestGeometryUpdate(.iOS(interfaceOrientations: r)) { _ in } }
+        }
+    }
+
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self

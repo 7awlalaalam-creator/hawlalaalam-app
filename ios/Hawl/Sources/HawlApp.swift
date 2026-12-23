@@ -193,11 +193,15 @@ struct MushafScreen: View {
             .onAppear {
                 if page == 0 { page = Khatma.lastMushafPage() }
                 consumeRequest()
+                AppDelegate.setOrientations(.allButUpsideDown)        // المصحف: يدور بالعرض لخط أكبر
             }
             .onChange(of: state.mushafRequest) { _ in consumeRequest() }
             .onChange(of: state.restoreToken) { _ in extra = ""; extraID += 1 }   // بعد الاستعادة: تُحمَّل الصفحة بحالتها
             // الانتقال إلى تبويب آخر لا يزيل صفحة المصحف: نوقف الميكروفون صراحة
-            .onDisappear { SpeechService.shared.stopIfActive(); state.mushafImmersive = false }
+            .onDisappear {
+                SpeechService.shared.stopIfActive(); state.mushafImmersive = false
+                AppDelegate.setOrientations(.portrait, rotateTo: .portrait)
+            }
     }
 
     private func consumeRequest() {

@@ -173,6 +173,12 @@ final class HawlBridge: NSObject, WKScriptMessageHandler {
             push(u)
         case "settings":
             AppState.shared.show(.settings)
+        case "orient":
+            // «القراءة بالعرض» من قائمة Aa في المصحف
+            let land = (o["landscape"] as? Bool) ?? false
+            Task { @MainActor in
+                AppDelegate.setOrientations(.allButUpsideDown, rotateTo: land ? .landscapeRight : .portrait)
+            }
         case "immersive":
             // ملء الشاشة في المصحف: يختفي شريط التبويبات وشريط العنوان وشريط الحالة
             AppState.shared.mushafImmersive = (o["on"] as? Bool) ?? false
