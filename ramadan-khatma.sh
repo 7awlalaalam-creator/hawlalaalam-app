@@ -1,12 +1,26 @@
 #!/bin/bash
-# ختمة رمضان + الورد على الصلوات: لقطات الإعداد والبطاقة المجهّزة وخانات الصلوات
+# لقطات من داخل التطبيق (١٢ شاشة) للمتجر والإعلان — للمراجعة فقط، لا يُنشر شيء للمستخدمين
+set -x
 P=com.hawlalaalam.quran
+pip install -q websocket-client 2>/dev/null || pip install -q --break-system-packages websocket-client
 adb install -r -g $(ls app/build/outputs/apk/debug/*.apk | head -1)
+adb root >/dev/null 2>&1; sleep 2; adb shell settings put global auto_time 0; adb shell date 011910002027.00
 mkdir -p shots
+adb shell settings put system time_12_24 12
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS || true
+adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION || true
+adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION || true
+adb shell pm grant $P android.permission.RECORD_AUDIO || true
+adb emu geo fix 39.8262 21.4225
 adb shell cmd locale set-app-locales $P --locales ar || true
-adb emu geo fix 39.1925 21.4858
+# شريط حالة نظيف
+adb shell settings put global sysui_demo_allowed 1
+demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+demo enter; demo clock -e hhmm 0930; demo battery -e level 100 -e plugged false
+demo network -e wifi show -e level 4; demo network -e mobile show -e datatype none -e level 4; demo notifications -e visible false
+
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 8; adb shell am force-stop $P
-# موقع ومواقيت + اللغة العربية
+NOW=$(adb shell date +%s | tr -d '\r'); DAY=$((NOW/86400))
 cat > /tmp/s.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
@@ -14,72 +28,103 @@ cat > /tmp/s.xml <<X
 <int name="tour_v" value="99" />
 <int name="tour_seen" value="99" />
 <string name="app_lang">ar</string>
-<float name="lat" value="21.4858" />
-<float name="lng" value="39.1925" />
-<string name="city">جدة</string>
+<float name="lat" value="21.4225" />
+<float name="lng" value="39.8262" />
+<string name="city">مكة المكرمة</string>
+<long name="update_checked" value="${NOW}000" />
 </map>
 X
-PF=$(adb shell run-as $P ls shared_prefs | tr -d '\r' | grep -v khatma | head -1)
-echo "prefs file: $PF"
-adb shell run-as $P cat shared_prefs/$PF > /tmp/orig.xml
-python3 - <<'PY'
-import re
-o=open('/tmp/orig.xml').read()
-add='<boolean name="welcomed" value="true" /><int name="tour_v" value="99" /><int name="tour_seen" value="99" /><float name="lat" value="21.4858" /><float name="lng" value="39.1925" /><string name="city">جدة</string>'
-o=re.sub(r'<(boolean|int|float|string) name="(welcomed|tour_v|tour_seen|lat|lng|city)"[^>]*?(/>|>[^<]*</\1>)','',o)
-o=o.replace('</map>',add+'</map>') if '</map>' in o else "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>"+add+'</map>'
-open('/tmp/new.xml','w').write(o)
+PAGES=$(python3 -c "print(''.join('1' if i<=142 else '0' for i in range(1,605)))")
+cat > /tmp/k.xml <<X
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+<boolean name="active" value="true" />
+<string name="mode">pages</string>
+<int name="ppd" value="10" />
+<boolean name="extend" value="false" />
+<int name="start_page" value="1" />
+<int name="off_days" value="0" />
+<long name="start" value="$((DAY-14))" />
+<long name="end" value="$((DAY+46))" />
+<long name="base_day" value="$((DAY-14))" />
+<int name="base_read" value="0" />
+<string name="label">ختمتي</string>
+<string name="pages">$PAGES</string>
+</map>
+X
+adb push /tmp/s.xml /data/local/tmp/s.xml; adb push /tmp/k.xml /data/local/tmp/k.xml
+adb shell "run-as $P sh -c 'mkdir -p shared_prefs; cp /data/local/tmp/s.xml shared_prefs/settings.xml; cp /data/local/tmp/k.xml shared_prefs/khatma.xml'"
+
+dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; }
+tapText() {
+  dump
+  B=$(python3 - "$1" "$2" <<'PY'
+import sys,re
+s=open('/tmp/u.xml',encoding='utf-8').read(); q=sys.argv[1]; exact=len(sys.argv)>2 and sys.argv[2]=='exact'
+nodes=[m.group(0) for m in re.finditer(r'<node [^>]*>',s)]
+def ctr(n):
+    b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+    if b:
+        x1,y1,x2,y2=map(int,b.groups())
+        if x2>x1 and y2>y1: return (x1+x2)//2,(y1+y2)//2
+hit=None
+for n in nodes:
+    if ('text="%s"'%q) in n or ('content-desc="%s"'%q) in n:
+        hit=ctr(n)
+        if hit: break
+if not hit and not exact:
+    for n in nodes:
+        if q in n:
+            hit=ctr(n)
+            if hit: break
+if hit: print(*hit)
 PY
-adb push /tmp/new.xml /data/local/tmp/p.xml && adb shell run-as $P cp /data/local/tmp/p.xml shared_prefs/$PF
-# تقديم الساعة إلى ٢٠ يومًا قبل رمضان ١٤٤٨ (١٩ يناير ٢٠٢٧) لاختبار الخيار
-adb shell su 0 settings put global auto_time 0 2>/dev/null || adb shell settings put global auto_time 0
-adb shell su 0 date 011910002027.00 || adb shell date 011910002027.00
-adb shell am start -n $P/.KhatmaActivity >/dev/null; sleep 6
-adb exec-out screencap -p > shots/rk-1-setup.png
-adb shell input swipe 540 1700 540 900 400; sleep 2
-adb exec-out screencap -p > shots/rk-2-setup.png
-adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null
-python3 - <<'PY' > /tmp/tap.txt
+)
+  echo "tap $1 -> $B" | tee -a shots/log.txt
+  [ -n "$B" ] && adb shell input tap $B
+}
+findText() { for i in 1 2 3 4 5 6 7 8; do dump; grep -q "text=\"$1\"" /tmp/u.xml && return 0; adb shell input swipe 540 1700 540 1100 600; sleep 1.5; done; return 1; }
+cap() { adb exec-out screencap -p > shots/$1.png; echo "cap $1" >> shots/log.txt; }
+js() { python3 cdp.py "$1" | tee -a shots/log.txt; }
+clearAnr() { for i in 1 2 3; do dump; grep -q "responding" /tmp/u.xml || break; tapText "Close app" exact; tapText "Wait" exact; sleep 2; done; }
+home() { clearAnr; adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 9; tapText "لاحقًا" exact; sleep 1; clearAnr; }
+goTools() { home; adb shell input tap 151 2248; sleep 4; }
+tool() { goTools; findText "$1"; tapText "$1" exact; sleep ${2:-5}; }
+mushaf() {  # mushaf "query" mode qpc
+  adb shell am force-stop $P
+  adb shell am start -n $P/.MainActivity -a android.intent.action.VIEW -d "https://7awlalaalam.com/__hawl/mushaf-pages-offline.html?$1" >/dev/null
+  sleep 12
+  js "localStorage.setItem('hawl_reader', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('hawl_reader')||'{}'),{mode:'$2',qpc:$3}))); location.reload(); 1"
+  sleep 18
+}
+
+
+adb shell settings put secure immersive_mode_confirmations confirmed
+clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; dump; if grep -q 'text="Wait"' /tmp/u.xml; then tapText "Wait"; sleep 1; fi; }
+# ختمة رمضان (قبل رمضان بـ٢٠ يومًا) + الورد على الصلوات
+tool "ختمتي" 5
+cap rk-0-running
+findText "تعديل الخطة"; tapText "تعديل الخطة" exact; sleep 2; cap rk-0-edit
+adb shell input keyevent 4; sleep 2
+dump; grep -o 'text="[^"]*"' /tmp/u.xml | head -40 >> shots/log.txt
+findText "بدء ختمة جديدة" && tapText "بدء ختمة جديدة"; sleep 2
+cap rk-1-setup
+findText "تبدأ ١ رمضان"; tapText "ختمة رمضان"; sleep 2; cap rk-3-chosen
+findText "قسّم وردي على الصلوات"; cap rk-4a
+dump; B=$(python3 - <<'PY'
 import re
-x=open('/tmp/u.xml').read()
-def find(t):
-    for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-        if t in m.group(1): a,b,c,d=map(int,m.groups()[1:]); return f"{(a+c)//2} {(b+d)//2}"
-    return ""
-print(find("ختمة رمضان"))
+s=open('/tmp/u.xml',encoding='utf-8').read()
+for m in re.finditer(r'<node [^>]*class="android.widget.Switch"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s):
+    x1,y1,x2,y2=map(int,m.groups()); print((x1+x2)//2,(y1+y2)//2); break
 PY
-T=$(cat /tmp/tap.txt); echo "ramadan chip at: $T"
-[ -n "$T" ] && adb shell input tap $T; sleep 2
-adb exec-out screencap -p > shots/rk-3-chosen.png
-# فعّل «قسّم وردي على الصلوات» ثم انزل للملخص
-adb shell input swipe 540 1800 540 700 400; sleep 2
-adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null
-python3 - <<'PY' > /tmp/tap.txt
-import re
-x=open('/tmp/u.xml').read()
-m=re.search(r'class="android.widget.Switch"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
-print(f"{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}" if m else "")
-PY
-T=$(cat /tmp/tap.txt); echo "switch at: $T"; [ -n "$T" ] && adb shell input tap $T; sleep 2
-adb exec-out screencap -p > shots/rk-4-split.png
-adb shell input swipe 540 1800 540 800 400; sleep 2
-adb exec-out screencap -p > shots/rk-5-summary.png
-adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null
-python3 - <<'PY' > /tmp/tap.txt
-import re
-x=open('/tmp/u.xml').read()
-for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x):
-    if 'جهّز ختمة رمضان' in m.group(1):
-        a,b,c,d=map(int,m.groups()[1:]); print(f"{(a+c)//2} {(b+d)//2}"); break
-PY
-T=$(cat /tmp/tap.txt); echo "go at: $T"; [ -n "$T" ] && adb shell input tap $T; sleep 3
-adb exec-out screencap -p > shots/rk-6-pending.png
-adb shell am start -n $P/.HomeActivity >/dev/null; sleep 6
-adb exec-out screencap -p > shots/rk-7-home.png
-# يوم ١ رمضان: تبدأ الختمة تلقائيًا ويظهر ورد اليوم مقسومًا على الصلوات
-adb shell am force-stop $P
-adb shell su 0 date 020812002027.00 || adb shell date 020812002027.00
-adb shell am start -n $P/.KhatmaActivity >/dev/null; sleep 6
-adb exec-out screencap -p > shots/rk-8-started.png
-adb shell input swipe 540 1600 540 900 400; sleep 2
-adb exec-out screencap -p > shots/rk-9-today.png
+); echo "switch $B" >> shots/log.txt; [ -n "$B" ] && adb shell input tap $B; sleep 2; cap rk-4-split
+findText "جهّز ختمة رمضان"; cap rk-5-summary
+tapText "جهّز ختمة رمضان" exact; sleep 2; cap rk-5b-confirm
+tapText "نعم" exact; tapText "OK" exact; sleep 3
+adb shell input swipe 540 600 540 1700 300; sleep 1; cap rk-6-pending
+home; cap rk-7-home
+# يوم ١ رمضان ١٤٤٨
+adb shell am force-stop $P; adb shell date 020812002027.00; sleep 1
+tool "ختمتي" 5
+cap rk-8-started
+adb shell input swipe 540 1500 540 900 400; sleep 2; cap rk-9-today
