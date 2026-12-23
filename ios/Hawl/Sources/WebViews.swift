@@ -433,12 +433,16 @@ struct WebPage: UIViewRepresentable {
         web.scrollView.backgroundColor = UIColor(Palette.page)
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
-        web.allowsBackForwardNavigationGestures = true
+        // المصحف: السحب الأفقي لتقليب الصفحات فقط — بلا سحب «رجوع» ولا «اسحب للتحديث» يلتقطان الحركة
+        let isMushaf = url.absoluteString.contains("mushaf")
+        web.allowsBackForwardNavigationGestures = !isMushaf
         context.coordinator.bridge.web = web
         context.coordinator.observe(web)
-        let refresh = UIRefreshControl()
-        refresh.addTarget(context.coordinator, action: #selector(Coordinator.reload(_:)), for: .valueChanged)
-        web.scrollView.refreshControl = refresh
+        if !isMushaf {
+            let refresh = UIRefreshControl()
+            refresh.addTarget(context.coordinator, action: #selector(Coordinator.reload(_:)), for: .valueChanged)
+            web.scrollView.refreshControl = refresh
+        }
         let themed = WebConfig.themed(url, night: night)
         context.coordinator.requested = themed
         web.load(URLRequest(url: themed))
