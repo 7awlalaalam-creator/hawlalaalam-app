@@ -103,7 +103,7 @@ clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/de
 # توحيد حجم الصفحات مع «الصفحة كاملة» + التقليب بالسحب
 mushaf "page=471" mushaf true
 js "localStorage.setItem('hawl_reader', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('hawl_reader')||'{}'),{fit:true,ed:'v1'}))); location.reload(); 1"
-sleep 20; clr; cap ms-471
-for p in 472 473 474; do adb shell input swipe 250 1200 900 1200 220; sleep 7; clr; cap ms-$p; done
+sleep 20; clr; cap ms-471; js "JSON.stringify({N:document.title,w:document.querySelector('.fw').offsetWidth,h:document.querySelector('.fw').offsetHeight,mw:document.querySelector('.fw').style.maxWidth,fs:document.querySelector('.qp-page')&&document.querySelector('.qp-page').style.fontSize,ih:innerHeight,iw:innerWidth,sy:scrollY,top:document.querySelector('.fw').getBoundingClientRect().top})"
+for p in 472 473 474; do adb shell input swipe 250 1200 900 1200 220; sleep 7; clr; cap ms-$p; js "JSON.stringify({N:document.title,w:document.querySelector('.fw').offsetWidth,h:document.querySelector('.fw').offsetHeight,mw:document.querySelector('.fw').style.maxWidth,fs:document.querySelector('.qp-page')&&document.querySelector('.qp-page').style.fontSize,ih:innerHeight,iw:innerWidth,sy:scrollY,top:document.querySelector('.fw').getBoundingClientRect().top})"; done
 adb shell input swipe 900 1200 250 1200 220; sleep 6; cap ms-back473
 js "JSON.stringify([...document.querySelectorAll('.fw')].map(e=>[e.offsetWidth,e.offsetHeight,e.style.maxWidth,getComputedStyle(document.querySelector('.qp-page')).fontSize]))"
