@@ -101,26 +101,22 @@ mushaf() {  # mushaf "query" mode qpc
 
 adb shell settings put secure immersive_mode_confirmations confirmed
 clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; dump; if grep -q 'text="Wait"' /tmp/u.xml; then tapText "Wait"; sleep 1; fi; }
-# ختمة رمضان (قبل رمضان بـ٢٠ يومًا) + الورد على الصلوات
+# ختمة رمضان (قبل رمضان بـ٢٠ يومًا) + الورد على الصلوات — والختمة الحالية جارية
 tool "ختمتي" 5
-cap rk-0-running
-findText "تعديل الخطة"; tapText "تعديل الخطة" exact; sleep 2; cap rk-0-edit
-adb shell input keyevent 4; sleep 2
-dump; grep -o 'text="[^"]*"' /tmp/u.xml | head -40 >> shots/log.txt
-findText "بدء ختمة جديدة" && tapText "بدء ختمة جديدة"; sleep 2
-cap rk-1-setup
-findText "تبدأ ١ رمضان"; tapText "ختمة رمضان"; sleep 2; cap rk-3-chosen
-findText "قسّم وردي على الصلوات"; cap rk-4a
+cap rk-1-running
+tapText "جهّز ختمة رمضان" exact; sleep 2; cap rk-2-setup
+dump; grep -o 'text="[^"]*"' /tmp/u.xml | head -30 >> shots/log.txt
+findText "قسّم وردي على الصلوات"; sleep 1
 dump; B=$(python3 - <<'PY'
 import re
 s=open('/tmp/u.xml',encoding='utf-8').read()
 for m in re.finditer(r'<node [^>]*class="android.widget.Switch"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s):
     x1,y1,x2,y2=map(int,m.groups()); print((x1+x2)//2,(y1+y2)//2); break
 PY
-); echo "switch $B" >> shots/log.txt; [ -n "$B" ] && adb shell input tap $B; sleep 2; cap rk-4-split
-findText "جهّز ختمة رمضان"; cap rk-5-summary
-tapText "جهّز ختمة رمضان" exact; sleep 2; cap rk-5b-confirm
-tapText "نعم" exact; tapText "OK" exact; sleep 3
+); echo "switch $B" >> shots/log.txt; [ -n "$B" ] && adb shell input tap $B; sleep 2; cap rk-3-split
+findText "جهّز ختمة رمضان"; cap rk-4-summary
+tapText "جهّز ختمة رمضان" exact; sleep 2; cap rk-5-confirm
+tapText "نعم" exact; sleep 3
 adb shell input swipe 540 600 540 1700 300; sleep 1; cap rk-6-pending
 home; cap rk-7-home
 # يوم ١ رمضان ١٤٤٨

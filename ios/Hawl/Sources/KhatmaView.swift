@@ -28,6 +28,8 @@ struct KhatmaView: View {
     /** الورد على الصلوات الخمس */
     @State private var splitPrayers = false
     @State private var confirmRamadan = false
+    /** إعداد ختمة رمضان والختمة الحالية جارية */
+    @State private var ramadanSetup = false
     @State private var confirmCancelPending = false
 
     struct NumberAsk: Identifiable {
@@ -44,9 +46,10 @@ struct KhatmaView: View {
                 if Khatma.pending && !editing { pendingCard.padding(.top, 14) }
                 if Khatma.pending && !running && !editing {
                     EmptyView()
-                } else if !running || editing {
+                } else if !running || editing || ramadanSetup {
                     setupCard.padding(.top, 14)
                 } else {
+                    if Khatma.ramadanOffer && !Khatma.pending { ramadanOfferCard.padding(.top, 14) }
                     progressCard.padding(.top, 14)
                     todayCard.padding(.top, 14)
                     if extendedNote {
@@ -312,8 +315,11 @@ struct KhatmaView: View {
             p.label = L("شهر")
             p.startPage = 1
         }
+        if ramadanSetup {
+            p.mode = Khatma.modeDays; p.days = Khatma.ramadanLength(Khatma.ramadanStartDay); p.label = L("ختمة رمضان"); p.startPage = 1
+        }
         plan = p
-        ramadanPlan = false
+        ramadanPlan = ramadanSetup
         splitPrayers = Store.bool("wird_split", false)
         followUp = Reminders.followUp
         remindTime = Calendar.current.date(bySettingHour: Reminders.hour(Reminders.wird), minute: Reminders.minute(Reminders.wird),
@@ -431,8 +437,8 @@ struct KhatmaView: View {
 
                 Button { commit() } label: { Pill(title: editing ? L("احفظ التعديل") : ramadanPlan ? L("جهّز ختمة رمضان") : L("ابدأ الختمة"), primary: true, height: 52) }
                     .padding(.top, 14)
-                if editing {
-                    Button { editing = false; setupLoaded = false; loadSetup() } label: {
+                if editing || ramadanSetup {
+                    Button { editing = false; ramadanSetup = false; setupLoaded = false; loadSetup() } label: {
                         Text(L("إلغاء")).font(AppFont.ui(14, 500)).foregroundColor(Palette.muted).frame(maxWidth: .infinity).padding(.top, 14)
                     }
                 }
@@ -516,6 +522,7 @@ struct KhatmaView: View {
     }
 
     private func scheduleRamadan() {
+        ramadanSetup = false
         Khatma.schedule(plan, day: Khatma.ramadanStartDay)
         applyReminder()
         setupLoaded = false
@@ -528,6 +535,23 @@ struct KhatmaView: View {
         let rs = Khatma.ramadanStartDay
         let rd = Khatma.readingDays(plan.offMask, rs, rs + max(1, plan.days) - 1)
         return max(1, Int(ceil(Double(Khatma.pages) / Double(max(1, rd)))))
+    }
+
+    /** قبل رمضان والختمة الحالية جارية: دعوة لتجهيز ختمة رمضان دون إنهاء الحالية */
+    private var ramadanOfferCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Label(L("رمضان بعد ") + ar(Ramadan.daysUntil()) + L(" يومًا"), systemImage: "moon").font(AppFont.ui(13, 700)).foregroundColor(Palette.goldDeep)
+            Text(L("جهّز ختمة رمضان الآن، وتبدأ تلقائيًا ليلة ١ رمضان، وتبقى ختمتك الحالية حتى ذلك اليوم."))
+                .font(AppFont.ui(14)).foregroundColor(Palette.ink).padding(.top, 6)
+            Button { ramadanSetup = true; setupLoaded = false; loadSetup() } label: {
+                Text(L("جهّز ختمة رمضان")).font(AppFont.ui(14, 700)).foregroundColor(Palette.widgetDark)
+                    .padding(.horizontal, 16).frame(minHeight: 42).background(Capsule().fill(Palette.gold))
+            }
+            .buttonStyle(.plain).padding(.top, 10)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .card(Palette.ivory, border: Palette.goldDeep, radius: 18)
     }
 
     /** بطاقة ختمة رمضان المجهّزة: العدّ التنازلي وإلغاؤها */
