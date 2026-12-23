@@ -421,6 +421,7 @@ enum Notifications {
     }
 
     private static func wird(day: Date, offset: Int, prayerTimes t: [Date], now: Date) -> [Item] {
+        if Khatma.splitOn && Geo.has && t.count > Prayer.isha { return wirdSplit(day: day, offset: offset, prayerTimes: t, now: now) }
         guard let at = wirdTime(day: day, prayerTimes: t), at > now else { return [] }
         let khatma = Khatma.running
         if khatma {
@@ -435,6 +436,35 @@ enum Notifications {
             if let limit = Calendar.current.date(bySettingHour: 23, minute: 0, second: 0, of: day), f <= limit {
                 out.append(Item(req: wirdContent(followUp: true, trigger: once(f), id: "wird-follow"), at: f))
             }
+        }
+        return out
+    }
+
+    /** الورد على الصلوات: تذكير بعد كل صلاة بربع ساعة بنصيبها (ولا تذكير لنصيب قُرئ) */
+    private static func wirdSplit(day: Date, offset: Int, prayerTimes t: [Date], now: Date) -> [Item] {
+        guard Khatma.running else { return [] }
+        let dayNum = Khatma.today(day)
+        if !Khatma.isReadingDay(dayNum) { return [] }
+        if offset == 0 && Khatma.todayRemaining == 0 { return [] }
+        let por = Khatma.portions(offset == 0 ? Khatma.dailyTarget : Khatma.pace)
+        let open = max(Khatma.todayRange.0, Khatma.nextPage)
+        var out: [Item] = []
+        var due = 0
+        for k in 0..<5 {
+            let at = t[Khatma.splitPrayers[k]].addingTimeInterval(15 * 60)
+            due += offset == 0 ? Khatma.portionLeft(k) : por[k]
+            guard at > now, por[k] > 0 else { continue }
+            if offset == 0 && due == 0 { continue }
+            let name = Prayer.names[Khatma.splitPrayers[k]]
+            let body = offset == 0
+                ? pagesText(due) + L(" من صفحة ") + ar(open) + L(" · بقي من ورد اليوم ") + pagesText(Khatma.todayRemaining)
+                : pagesText(por[k]) + L(" · نصيب هذه الصلاة من وردك")
+            let c = content(L("وردك بعد ") + name, body, kind: L("الختمة"))
+            c.userInfo = ["page": open]
+            c.categoryIdentifier = wirdCategory
+            c.threadIdentifier = "wird"
+            out.append(Item(req: UNNotificationRequest(identifier: "wird-\(offset)-\(k)", content: c, trigger: once(at)), at: at))
+            if offset == 0 { due = 0 }      // ما فات يُجمع في أول تذكير قادم فقط
         }
         return out
     }

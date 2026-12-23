@@ -330,8 +330,8 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Label(L("رمضان على الأبواب"), systemImage: "moon").font(AppFont.ui(13, 700)).foregroundColor(Palette.gold)
                     Text(L("بعد ") + ar(until) + (until <= 2 ? L(" يوم") : L(" أيام"))).font(AppFont.ui(26, 700)).foregroundColor(.white)
-                    Text(L("جهّز ختمة رمضان من الآن، ونذكّرك بوردك كل يوم.")).font(AppFont.ui(14)).foregroundColor(Palette.onDarkMuted)
-                    NavigationLink(value: Screen.khatma) { goldPill(L("جهّز ختمتي")) }.padding(.top, 6)
+                    Text(Khatma.pending ? L("ختمة رمضان جاهزة، وتبدأ تلقائيًا ليلة ١ رمضان بإذن الله.") : L("جهّز ختمة رمضان من الآن، ونذكّرك بوردك كل يوم.")).font(AppFont.ui(14)).foregroundColor(Palette.onDarkMuted)
+                    NavigationLink(value: Screen.khatma) { goldPill(Khatma.pending ? L("✓ ختمتي جاهزة") : L("جهّز ختمتي")) }.padding(.top, 6)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 18).padding(.vertical, 16)

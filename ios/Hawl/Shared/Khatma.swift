@@ -69,7 +69,82 @@ enum Khatma {
 
     // MARK: الحالة
 
-    static var active: Bool { getBool("active", false) }
+    static var active: Bool { checkPending(); return getBool("active", false) }
+
+    // MARK: ختمة رمضان (تُجهَّز قبله وتبدأ ليلة ١ رمضان) — مطابقة لأندرويد
+
+    /** يوم ١ رمضان القادم (بترقيم today) أو -١ */
+    static var ramadanStartDay: Int {
+        let n = Ramadan.daysUntil()
+        return n > 0 ? today() + n : -1
+    }
+
+    /** عدد أيام رمضان القادم (٢٩ أو ٣٠) */
+    static func ramadanLength(_ day: Int) -> Int {
+        let off = TimeZone.current.secondsFromGMT()
+        var d = Date(timeIntervalSince1970: Double(day) * 86_400 - Double(off) + 12 * 3600)
+        var n = 0
+        while n < 31 && Hijri.parts(d).month == 9 {
+            n += 1
+            d = d.addingTimeInterval(86_400)
+        }
+        return n == 0 ? 30 : n
+    }
+
+    /** يظهر خيار «ختمة رمضان» قبل رمضان بشهرين */
+    static var ramadanOffer: Bool { let n = Ramadan.daysUntil(); return n >= 1 && n <= 60 }
+
+    static var pendingDay: Int { getInt("pend_day", 0) }
+    static var pending: Bool { pendingDay > 0 }
+
+    /** تجهيز ختمة تبدأ تلقائيًا في يوم لاحق (ختمة رمضان) */
+    static func schedule(_ plan: Plan, day: Int) {
+        put("pend_day", day)
+        put("pend_mode", plan.mode)
+        put("pend_days", plan.days)
+        put("pend_ppd", plan.ppd)
+        put("pend_start_page", plan.startPage)
+        put("pend_off", plan.offMask)
+        put("pend_extend", plan.extend)
+        put("pend_label", plan.label)
+        if !Store.bool("wird_on", false) { Store.d.set(true, forKey: "wird_on") }
+        didChange?()
+    }
+
+    static func cancelPending() { put("pend_day", nil); didChange?() }
+
+    /** حلّ يوم الختمة المجدولة: تبدأ (وتحل محل أي ختمة جارية، كما نُبّه القارئ عند تجهيزها) */
+    private static func checkPending() {
+        let day = getInt("pend_day", 0)
+        guard day > 0, today() >= day else { return }
+        var plan = Plan()
+        plan.mode = getString("pend_mode", modeDays)
+        plan.days = getInt("pend_days", 30)
+        plan.ppd = getInt("pend_ppd", 20)
+        plan.startPage = getInt("pend_start_page", 1)
+        plan.offMask = getInt("pend_off", 0)
+        plan.extend = getBool("pend_extend", false)
+        plan.label = getString("pend_label", "")
+        put("pend_day", nil)
+        start(plan)
+    }
+
+    // MARK: الورد على الصلوات الخمس
+
+    /** ترتيب الصلوات في مواقيت اليوم: الفجر، الظهر، العصر، المغرب، العشاء */
+    static let splitPrayers = [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]
+
+    static var splitOn: Bool { Store.bool("wird_split", false) }
+
+    /** نصيب كل صلاة من ورد اليوم (الزيادة للصلوات الأولى) */
+    static func portions(_ target: Int) -> [Int] { (0..<5).map { target / 5 + ($0 < target % 5 ? 1 : 0) } }
+
+    /** نصيب الصلاة k الذي لم يُقرأ بعد */
+    static func portionLeft(_ k: Int) -> Int {
+        let pr = portions(dailyTarget)
+        let before = pr.prefix(k).reduce(0, +)
+        return max(0, min(pr[k], before + pr[k] - todayCount))
+    }
     static var label: String { getString("label", "") }
     static var completed: Int { getInt("completed", 0) }
     static var mode: String { getString("mode", modeDays) }

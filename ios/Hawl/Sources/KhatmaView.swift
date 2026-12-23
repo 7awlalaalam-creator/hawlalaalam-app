@@ -23,6 +23,12 @@ struct KhatmaView: View {
     @State private var askText = ""
     @State private var extendedNote = false
     @State private var pickTime = false
+    /** ختمة رمضان: تُجهَّز الآن وتبدأ ليلة ١ رمضان */
+    @State private var ramadanPlan = false
+    /** الورد على الصلوات الخمس */
+    @State private var splitPrayers = false
+    @State private var confirmRamadan = false
+    @State private var confirmCancelPending = false
 
     struct NumberAsk: Identifiable {
         let id = UUID()
@@ -35,7 +41,10 @@ struct KhatmaView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if !running || editing {
+                if Khatma.pending && !editing { pendingCard.padding(.top, 14) }
+                if Khatma.pending && !running && !editing {
+                    EmptyView()
+                } else if !running || editing {
                     setupCard.padding(.top, 14)
                 } else {
                     progressCard.padding(.top, 14)
@@ -91,6 +100,14 @@ struct KhatmaView: View {
             Button(L("نعم")) { commitNow() }
             Button(L("إلغاء"), role: .cancel) { }
         } message: { Text(L("ستبدأ ختمة جديدة ويُحذف تقدّم الختمة الحالية.")) }
+        .alert(L("تجهيز ختمة رمضان"), isPresented: $confirmRamadan) {
+            Button(L("نعم")) { scheduleRamadan() }
+            Button(L("إلغاء"), role: .cancel) { }
+        } message: { Text(L("ختمتك الحالية تستمر كما هي حتى رمضان، ثم تبدأ ختمة رمضان من الفاتحة ليلة ١ رمضان.")) }
+        .alert(L("إلغاء ختمة رمضان؟"), isPresented: $confirmCancelPending) {
+            Button(L("نعم"), role: .destructive) { Khatma.cancelPending(); setupLoaded = false; loadSetup(); state.changed() }
+            Button(L("إلغاء"), role: .cancel) { }
+        } message: { Text(L("يمكنك تجهيزها من جديد في أي وقت قبل رمضان.")) }
         .alert(ask?.title ?? "", isPresented: Binding(get: { ask != nil }, set: { if !$0 { ask = nil } })) {
             TextField(ask?.hint ?? "", text: $askText).keyboardType(.numberPad)
             Button(L("تم")) {
@@ -176,6 +193,10 @@ struct KhatmaView: View {
                     .font(AppFont.ui(14, 500)).foregroundColor(Palette.onDarkSoft)
                 Text(ar(Khatma.dailyTarget) + L(" صفحة · ") + (left == 0 ? L("بارك الله فيك") : L("بقي ") + ar(left)))
                     .font(AppFont.ui(14)).foregroundColor(Palette.onDarkMuted).padding(.top, 4)
+                if Khatma.splitOn && Geo.has && Khatma.dailyTarget > 0 {
+                    prayerTiles(Khatma.portions(Khatma.dailyTarget), left: (0..<5).map { Khatma.portionLeft($0) })
+                        .padding(.top, 12)
+                }
                 goldButton(left == 0 ? L("تابع القراءة من صفحة ") + ar(open) : L("افتح المصحف على الصفحة ") + ar(open), open)
             }
         }
@@ -292,6 +313,8 @@ struct KhatmaView: View {
             p.startPage = 1
         }
         plan = p
+        ramadanPlan = false
+        splitPrayers = Store.bool("wird_split", false)
         followUp = Reminders.followUp
         remindTime = Calendar.current.date(bySettingHour: Reminders.hour(Reminders.wird), minute: Reminders.minute(Reminders.wird),
                                            second: 0, of: Date()) ?? Date()
@@ -302,8 +325,9 @@ struct KhatmaView: View {
 
     private var setupCard: some View {
         let remaining = editing ? Khatma.pages - Khatma.read : Khatma.pages
-        let pace = plan.pace(remaining: remaining)
-        let end = plan.end(remaining: remaining)
+        let pace = ramadanPlan ? ramadanPace : plan.pace(remaining: remaining)
+        let end = ramadanPlan ? Khatma.ramadanStartDay + plan.days - 1 : plan.end(remaining: remaining)
+        let head = ramadanPlan ? L("تبدأ ليلة ١ رمضان بإذن الله (بعد ") + ar(Ramadan.daysUntil()) + L(" يومًا)\n") : ""
         return VStack(alignment: .leading, spacing: 12) {
             if !editing {
                 VStack(alignment: .leading, spacing: 0) {
@@ -323,7 +347,7 @@ struct KhatmaView: View {
                 label(L("طريقة الختمة"))
                 grid(2, [
                     choice(L("حسب المدة"), plan.mode == Khatma.modeDays) { plan.mode = Khatma.modeDays },
-                    choice(L("حسب الورد اليومي"), plan.mode == Khatma.modePages) { plan.mode = Khatma.modePages },
+                    choice(L("حسب الورد اليومي"), plan.mode == Khatma.modePages) { plan.mode = Khatma.modePages; ramadanPlan = false },
                 ])
 
                 // ٢) المدة أو الورد
@@ -364,10 +388,25 @@ struct KhatmaView: View {
                     ])
                 }
 
-                // ٦) التذكير
+                // ٦) الورد على الصلوات
+                if Geo.has {
+                    Toggle(isOn: $splitPrayers) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("قسّم وردي على الصلوات")).font(AppFont.ui(15, 700)).foregroundColor(Palette.ink)
+                            Text(L("نصيب بعد كل صلاة، وتذكير بعد كل أذان بربع ساعة")).font(AppFont.ui(12)).foregroundColor(Palette.muted)
+                        }
+                    }
+                    .tint(Palette.goldDeep)
+                    .padding(.top, 12)
+                    if splitPrayers { prayerTiles(Khatma.portions(pace), left: nil).padding(.top, 8) }
+                }
+
+                // ٧) التذكير
+                if !(splitPrayers && Geo.has) {
                 label(L("ذكّرني بالورد"))
                 grid(3, remindChoices)
-                if remind != Self.remindNone {
+                }
+                if remind != Self.remindNone && !(splitPrayers && Geo.has) {
                     Toggle(isOn: $followUp) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("تذكير ثانٍ لطيف")).font(AppFont.ui(15, 700)).foregroundColor(Palette.ink)
@@ -383,14 +422,14 @@ struct KhatmaView: View {
                 }
 
                 // الملخّص
-                Text("وردك نحو \(ar(pace)) صفحة يوميًا\(Self.juzHint(pace))\nتختم بإذن الله يوم \(Khatma.dateText(end))")
+                Text(head + "وردك نحو \(ar(pace)) صفحة يوميًا\(Self.juzHint(pace))\nتختم بإذن الله يوم \(Khatma.dateText(end))")
                     .font(AppFont.ui(15, 700)).foregroundColor(Palette.ink).lineSpacing(5)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14).padding(.vertical, 12)
                     .card(Palette.ivory, border: Palette.ivoryBorder, radius: 16)
                     .padding(.top, 16)
 
-                Button { commit() } label: { Pill(title: editing ? L("احفظ التعديل") : L("ابدأ الختمة"), primary: true, height: 52) }
+                Button { commit() } label: { Pill(title: editing ? L("احفظ التعديل") : ramadanPlan ? L("جهّز ختمة رمضان") : L("ابدأ الختمة"), primary: true, height: 52) }
                     .padding(.top, 14)
                 if editing {
                     Button { editing = false; setupLoaded = false; loadSetup() } label: {
@@ -406,12 +445,18 @@ struct KhatmaView: View {
     private var daysChoices: [AnyView] {
         var items: [AnyView] = []
         if Ramadan.active() { items.append(dayChoice(L("حتى آخر رمضان"), Ramadan.daysLeftInRamadan())) }
+        else if !editing && Khatma.ramadanOffer {
+            let len = Khatma.ramadanLength(Khatma.ramadanStartDay)
+            items.append(choice(L("ختمة رمضان\nتبدأ ١ رمضان"), ramadanPlan) {
+                ramadanPlan = true; plan.days = len; plan.label = L("ختمة رمضان"); customDays = false
+            })
+        }
         let ds = [7, 10, 15, 30, 60, 90, 180, 365]
         let ns = [L("أسبوع"), L("١٠ أيام"), L("١٥ يومًا"), L("شهر"), L("شهران"), L("٣ أشهر"), L("٦ أشهر"), L("سنة")]
         for i in 0..<ds.count { items.append(dayChoice(ns[i], ds[i])) }
         items.append(choiceTap(customDays ? ar(plan.days) + L(" يومًا") : L("مدة أخرى…"), customDays, tap: {
             askNumber(L("كم يومًا؟"), L("من ١ إلى ٧٣٠ يومًا"), 1, 730) { v in
-                plan.days = v; plan.label = ar(v) + L(" يومًا"); customDays = true
+                plan.days = v; plan.label = ar(v) + L(" يومًا"); customDays = true; ramadanPlan = false
             }
         }))
         return items
@@ -459,11 +504,68 @@ struct KhatmaView: View {
     }
 
     private func dayChoice(_ name: String, _ days: Int) -> AnyView {
-        choice(name, !customDays && plan.days == days) { plan.days = days; plan.label = name; customDays = false }
+        choice(name, !customDays && !ramadanPlan && plan.days == days) { plan.days = days; plan.label = name; customDays = false; ramadanPlan = false }
     }
 
     private func commit() {
+        if ramadanPlan && !editing {
+            if Khatma.running && Khatma.read > 0 { confirmRamadan = true } else { scheduleRamadan() }
+            return
+        }
         if !editing && Khatma.running && Khatma.read > 0 { confirmNew = true } else { commitNow() }
+    }
+
+    private func scheduleRamadan() {
+        Khatma.schedule(plan, day: Khatma.ramadanStartDay)
+        applyReminder()
+        setupLoaded = false
+        loadSetup()
+        state.changed()
+    }
+
+    /** ورد ختمة رمضان اليومي: ٦٠٤ صفحة على أيام القراءة في رمضان */
+    private var ramadanPace: Int {
+        let rs = Khatma.ramadanStartDay
+        let rd = Khatma.readingDays(plan.offMask, rs, rs + max(1, plan.days) - 1)
+        return max(1, Int(ceil(Double(Khatma.pages) / Double(max(1, rd)))))
+    }
+
+    /** بطاقة ختمة رمضان المجهّزة: العدّ التنازلي وإلغاؤها */
+    private var pendingCard: some View {
+        _ = state.rev
+        let left = max(1, Khatma.pendingDay - Khatma.today())
+        return VStack(alignment: .leading, spacing: 0) {
+            Label(L("ختمة رمضان جاهزة"), systemImage: "moon").font(AppFont.ui(13, 700)).foregroundColor(Palette.gold)
+            Text(L("تبدأ بعد ") + ar(left) + (left <= 2 ? L(" يوم") : L(" يومًا"))).font(AppFont.ui(22, 700)).foregroundColor(.white)
+                .padding(.top, 8).padding(.bottom, 4)
+            Text(L("تبدأ تلقائيًا ليلة ١ رمضان، ونذكّرك بوردك كل يوم بإذن الله.") + (running ? L(" وختمتك الحالية مستمرة حتى ذلك اليوم.") : ""))
+                .font(AppFont.ui(14)).foregroundColor(Palette.onDarkMuted)
+            Button { confirmCancelPending = true } label: {
+                Text(L("إلغاء ختمة رمضان")).font(AppFont.ui(13, 500)).foregroundColor(Palette.onDarkSoft)
+            }
+            .buttonStyle(.plain).padding(.top, 12)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18).padding(.vertical, 16)
+        .background(RoundedRectangle(cornerRadius: 20).fill(Palette.darkGrad))
+        .sheen(radius: 20)
+    }
+
+    /** خمس خانات: نصيب كل صلاة؛ left (اختياري) = ما بقي من نصيب كل صلاة اليوم */
+    private func prayerTiles(_ por: [Int], left: [Int]?) -> some View {
+        HStack(spacing: 5) {
+            ForEach(0..<5, id: \.self) { k in
+                let done = left != nil && left![k] == 0 && por[k] > 0
+                VStack(spacing: 2) {
+                    Text(Prayer.names[Khatma.splitPrayers[k]]).font(AppFont.ui(11, 500))
+                        .foregroundColor(left == nil ? Color(hex: 0x5A3F10) : Palette.onDarkMuted)
+                    Text(done ? "✓" : ar(left == nil ? por[k] : left![k])).font(AppFont.ui(15, 700))
+                        .foregroundColor(left == nil ? Palette.ink : (done ? Palette.gold : .white))
+                }
+                .frame(maxWidth: .infinity).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 12).fill(left == nil ? Color(hex: 0xF1E6CC) : (done ? Palette.gold.opacity(0.2) : Color.white.opacity(0.08))))
+            }
+        }
     }
 
     private func commitNow() {
@@ -477,6 +579,13 @@ struct KhatmaView: View {
     private func applyReminder() {
         let c = Calendar.current.dateComponents([.hour, .minute], from: remindTime)
         let h = c.hour ?? 21, m = c.minute ?? 0
+        let sp = splitPrayers && Geo.has
+        Store.d.set(sp, forKey: "wird_split")
+        if sp {
+            Store.d.set(true, forKey: "wird_on")
+            Task { _ = await Notifications.requestPermission(); state.changed() }
+            return
+        }
         if remind == Self.remindNone {
             Reminders.set(Reminders.wird, on: false, hour: h, minute: m)
             Store.d.set(false, forKey: "wird_follow")
