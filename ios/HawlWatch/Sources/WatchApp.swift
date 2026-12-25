@@ -61,13 +61,15 @@ final class WatchData: NSObject, ObservableObject, WCSessionDelegate {
 
 struct RootWatchView: View {
     @EnvironmentObject var data: WatchData
+    /** الصفحة الأولى (٠ الصلاة افتراضيًا؛ وسيط w_page للقطات المتجر فقط) */
+    @State private var page = UserDefaults.standard.integer(forKey: "w_page")
 
     var body: some View {
-        TabView {
-            PrayerPage()
-            WirdPage()
-            TasbeehPage()
-            VersePage()
+        TabView(selection: $page) {
+            PrayerPage().tag(0)
+            WirdPage().tag(1)
+            TasbeehPage().tag(2)
+            VersePage().tag(3)
         }
         .tabViewStyle(.page)
         .id(data.rev)

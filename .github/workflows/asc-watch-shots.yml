@@ -1,0 +1,76 @@
+name: رفع لقطات الساعة إلى App Store Connect
+# يرفع watch-*.png من فرع ios-shots إلى مسودة الإصدار المحدد (لا يرسل للمراجعة ولا يمس الإصدار المنشور)
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'رقم الإصدار (مسودة Prepare for Submission)'
+        default: '2.4'
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ios-shots
+          path: shots
+      - name: الرفع
+        run: |
+          pip install -q pyjwt cryptography requests pillow
+          python3 - <<'PY'
+          import os, time, glob, hashlib, jwt, requests
+          from PIL import Image
+          B = "https://api.appstoreconnect.apple.com"
+          APP = "6823910862"
+          def tok():
+              return jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 900, "aud": "appstoreconnect-v1"},
+                                os.environ["ASC_KEY_P8"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          def H(): return {"Authorization": "Bearer " + tok(), "Content-Type": "application/json"}
+          def req(m, path, **kw):
+              r = requests.request(m, B + path, headers=H(), **kw)
+              if r.status_code >= 400: raise SystemExit(f"{m} {path} -> {r.status_code} {r.text[:500]}")
+              return r.json() if r.text else {}
+          files = sorted(glob.glob("shots/watch-*.png"))
+          if not files: raise SystemExit("no watch-*.png in ios-shots branch")
+          w, h = Image.open(files[0]).size
+          TYPES = {(422, 514): "APP_WATCH_ULTRA", (410, 502): "APP_WATCH_ULTRA", (416, 496): "APP_WATCH_SERIES_10",
+                   (396, 484): "APP_WATCH_SERIES_7", (368, 448): "APP_WATCH_SERIES_4"}
+          dt = TYPES.get((w, h))
+          if not dt: raise SystemExit(f"unsupported watch size {w}x{h}")
+          print(f"::notice::{len(files)} screenshot(s) {w}x{h} -> {dt}")
+          vers = req("GET", f"/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&filter[versionString]={os.environ['VERSION']}")["data"]
+          if not vers: raise SystemExit("version not found")
+          v = vers[0]
+          if v["attributes"]["appStoreState"] not in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"):
+              raise SystemExit("version is not editable: " + v["attributes"]["appStoreState"])
+          locs = req("GET", f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]
+          for loc in locs:
+              sets = req("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets?filter[screenshotDisplayType]={dt}")["data"]
+              if sets:
+                  sid = sets[0]["id"]
+                  for old in req("GET", f"/v1/appScreenshotSets/{sid}/appScreenshots")["data"]:
+                      req("DELETE", f"/v1/appScreenshots/{old['id']}")
+              else:
+                  sid = req("POST", "/v1/appScreenshotSets", json={"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": dt},
+                        "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]["id"]
+              for f in files:
+                  data = open(f, "rb").read()
+                  shot = req("POST", "/v1/appScreenshots", json={"data": {"type": "appScreenshots",
+                         "attributes": {"fileName": os.path.basename(f), "fileSize": len(data)},
+                         "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": sid}}}}})["data"]
+                  for op in shot["attributes"]["uploadOperations"]:
+                      part = data[op["offset"]: op["offset"] + op["length"]]
+                      hd = {x["name"]: x["value"] for x in op.get("requestHeaders", [])}
+                      r = requests.request(op["method"], op["url"], headers=hd, data=part)
+                      if r.status_code >= 400: raise SystemExit(f"upload part -> {r.status_code}")
+                  req("PATCH", f"/v1/appScreenshots/{shot['id']}", json={"data": {"type": "appScreenshots", "id": shot["id"],
+                      "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+              print(f"::notice::{loc['attributes']['locale']}: uploaded {len(files)} to {dt}")
+          PY
