@@ -9,9 +9,12 @@ enum WebConfig {
      */
     static func themed(_ url: URL, night: Bool) -> URL {
         guard let host = url.host, host.hasSuffix("7awlalaalam.com"), url.path.hasPrefix("/quran/"), !url.path.contains("/api/"),
-              var c = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              !(c.queryItems ?? []).contains(where: { $0.name == "mode" }) else { return url }
-        c.queryItems = (c.queryItems ?? []) + [URLQueryItem(name: "mode", value: night ? "dark" : "light")]
+              var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        var q = c.queryItems ?? []
+        if !q.contains(where: { $0.name == "mode" }) { q.append(URLQueryItem(name: "mode", value: night ? "dark" : "light")) }
+        // نافذة سفاري المدمجة لا تقبل تغيير User-Agent: app=ios يُعلم الموقع أن الزائر من التطبيق (فيوقف Google Analytics)
+        if !q.contains(where: { $0.name == "app" }) { q.append(URLQueryItem(name: "app", value: "ios")) }
+        c.queryItems = q
         return c.url ?? url
     }
 
