@@ -5,9 +5,12 @@
  * POST (JSON):
  *   {"action":"add","pages":N,"cc":"SA","ref":"K7Q2MA","khatmas":0}  صفحات جديدة منذ آخر إرسال
  *   {"action":"join","ref":"K7Q2MA"}                                    مستخدم جديد أدخل رمز من دعاه
+ *   {"action":"usage","u":{"s:18":3,"r:123":1,"t:qibla":2,"f:saadi":1,"tr:en_sahih":1}}
+ *                                                                      عدّادات مجمّعة يومية (بلا دولة ولا رمز ولا معرّف)
  * GET:
  *   ?action=world            مجموع صفحات اليوم وأعلى الدول
  *   ?action=ref&code=XXXXXX  أثر رمز دعوة
+ *   ?action=usage_top&days=30  أكثر السور والقرّاء والأدوات والتفاسير والترجمات استخدامًا (مجاميع فقط)
  *
  * لا يُخزَّن عنوان IP ولا أي معرّف للجهاز: فقط مجاميع لكل دولة في اليوم، ولكل رمز دعوة.
  * حدّ الطلبات يستعمل بصمة يومية للعنوان (sha256 مع ملح يتغيّر كل يوم) تُحذف بانتهاء اليوم.
@@ -24,6 +27,10 @@ define('AWL_STATS_MAX_PAGES', 1208);        // صفحات لكل عنوان في
 define('AWL_STATS_MAX_JOINS', 3);           // تسجيل رمز دعوة لكل عنوان في اليوم
 define('AWL_STATS_MAX_CODES', 200000);      // حد أعلى لعدد رموز الدعوة المحفوظة
 define('AWL_REF_RE', '/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/');
+define('AWL_USE_RE', '/^(s:(?:[1-9]|[1-9][0-9]|10[0-9]|11[0-4])|r:[0-9]{1,6}|t:[a-z_]{2,20}|f:[a-z0-9_-]{2,24}|tr:[a-z0-9_-]{2,24})$/');
+define('AWL_USE_CAP', 20);                  // حد كل مفتاح في الطلب الواحد
+define('AWL_USE_MAX_KEYS', 300);            // حد عدد المفاتيح في الطلب الواحد
+define('AWL_USE_MAX_POSTS', 3);             // طلبات العدّادات لكل عنوان في اليوم
 
 function out($a, $code = 200) {
     http_response_code($code);
@@ -86,7 +93,7 @@ function client_bucket() {
 }
 
 /** حدود يومية لكل عنوان دون حفظه: ملف صغير لكل بصمة (ملح يتغيّر كل يوم، ويُحذف ما مضى) */
-function rate_take($day, $pages = 0, $join = false) {
+function rate_take($day, $pages = 0, $join = false, $usage = false) {
     $salt = read_json('salt.json');
     if (($salt['day'] ?? '') !== $day) {
         $salt = ['day' => $day, 'v' => bin2hex(random_bytes(16))];
@@ -97,9 +104,13 @@ function rate_take($day, $pages = 0, $join = false) {
         foreach (glob(AWL_STATS_DIR . '/world-*.json') ?: [] as $f) if (filemtime($f) < time() - 90 * 86400) @unlink($f);
     }
     $key = substr(hash('sha256', client_bucket() . $salt['v']), 0, 20);
-    return with_json("rate/$day/$key.json", function (&$d) use ($pages, $join) {
+    return with_json("rate/$day/$key.json", function (&$d) use ($pages, $join, $usage) {
         $d['n'] = ($d['n'] ?? 0) + 1;
         if ($d['n'] > AWL_STATS_MAX_POSTS) return -1;
+        if ($usage) {
+            $d['u'] = ($d['u'] ?? 0) + 1;
+            return $d['u'] <= AWL_STATS_MAX_POSTS && $d['u'] <= AWL_USE_MAX_POSTS ? 1 : -1;
+        }
         if ($join) {
             $d['j'] = ($d['j'] ?? 0) + 1;
             return $d['j'] <= AWL_STATS_MAX_JOINS ? 1 : -1;
@@ -123,7 +134,7 @@ function ref_created() { with_json('refs-count.json', function (&$d) { $d['n'] =
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($method === 'POST') {
-    $in = json_decode((string) file_get_contents('php://input', false, null, 0, 4096), true);
+    $in = json_decode((string) file_get_contents('php://input', false, null, 0, 16384), true);
     if (!is_array($in)) out(['ok' => false, 'error' => 'json'], 400);
     $action = (string) ($in['action'] ?? '');
     $ref = strtoupper((string) ($in['ref'] ?? ''));
@@ -165,6 +176,25 @@ if ($method === 'POST') {
         }
         out(['ok' => true]);
     }
+    if ($action === 'usage') {
+        $u = $in['u'] ?? null;
+        if (!is_array($u) || count($u) > AWL_USE_MAX_KEYS) out(['ok' => false, 'error' => 'usage'], 400);
+        $clean = [];
+        foreach ($u as $k => $n) {                       // المفاتيح المعروفة فقط، وكل قيمة بين ١ و٢٠
+            $k = (string) $k;
+            $n = (int) $n;
+            if ($n > 0 && preg_match(AWL_USE_RE, $k) === 1) $clean[$k] = min(AWL_USE_CAP, $n);
+        }
+        $r = rate_take($day, 0, false, true);
+        if ($r === null) out(['ok' => false, 'error' => 'storage'], 503);
+        if ($r < 0) out(['ok' => false, 'error' => 'rate'], 429);
+        if ($clean) {
+            with_json("usage-$day.json", function (&$d) use ($clean) {
+                foreach ($clean as $k => $n) $d[$k] = ($d[$k] ?? 0) + $n;
+            });
+        }
+        out(['ok' => true]);
+    }
     out(['ok' => false, 'error' => 'action'], 400);
 }
 
@@ -181,6 +211,26 @@ if ($action === 'world') {
     $top = [];
     foreach (array_slice($w, 0, 60, true) as $cc => $p) $top[] = ['cc' => $cc, 'pages' => (int) $p];
     out(['ok' => true, 'day' => $day, 'total' => array_sum($w), 'countries' => count($w), 'top' => $top]);
+}
+
+if ($action === 'usage_top') {
+    header('Cache-Control: public, max-age=300');
+    $days = max(1, min(90, (int) ($q['days'] ?? 30)));
+    $sum = [];
+    for ($i = 0; $i < $days; $i++) {
+        $dd = date('Ymd', strtotime("-$i day"));
+        foreach (read_json("usage-$dd.json") as $k => $n) $sum[$k] = ($sum[$k] ?? 0) + (int) $n;
+    }
+    $groups = ['s' => 'surahs', 'r' => 'reciters', 't' => 'tools', 'f' => 'tafsirs', 'tr' => 'translations'];
+    $res = ['ok' => true, 'days' => $days];
+    foreach ($groups as $p => $name) {
+        $g = [];
+        foreach ($sum as $k => $n) if (strpos($k, $p . ':') === 0) $g[substr($k, strlen($p) + 1)] = $n;
+        arsort($g);
+        $res[$name] = [];
+        foreach (array_slice($g, 0, $p === 's' ? 114 : 30, true) as $id => $n) $res[$name][] = ['id' => (string) $id, 'n' => $n];
+    }
+    out($res);
 }
 
 if ($action === 'ref') {
