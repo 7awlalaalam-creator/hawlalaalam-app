@@ -30,20 +30,23 @@ enum Stats {
         bits[page - 1] = "1"
         d.set(String(bits), forKey: "st_bits")
         d.set(Store.int("st_today", 0) + 1, forKey: "st_today")
-        d.set(min(5000, Store.int("st_pending", 0) + 1), forKey: "st_pending")
+        d.set(mapOn ? min(5000, Store.int("st_pending", 0) + 1) : 0, forKey: "st_pending")
     }
 
     static var today: Int { Store.int("st_day", 0) == dayKey ? Store.int("st_today", 0) : 0 }
 
     static func onKhatma() {
-        if !ref.isEmpty { Store.d.set(Store.int("st_khatma_pending", 0) + 1, forKey: "st_khatma_pending") }
+        if mapOn && !ref.isEmpty { Store.d.set(Store.int("st_khatma_pending", 0) + 1, forKey: "st_khatma_pending") }
     }
 
     /** «أضف قراءتي للخريطة» — مفعّل افتراضيًا (القيمة الافتراضية true)، ويستطيع المستخدم إطفاءه من «أثرك».
         يُرسل عدد الصفحات الجديدة ورمز الدولة فقط، بلا معرّف للجهاز ولا موقع. */
     static var mapOn: Bool {
         get { Store.bool("st_map", true) }
-        set { Store.d.set(newValue, forKey: "st_map") }
+        set {
+            Store.d.set(newValue, forKey: "st_map")
+            if !newValue { Store.d.set(0, forKey: "st_pending"); Store.d.set(0, forKey: "st_khatma_pending") }   // الإيقاف يمسح ما لم يُرسل
+        }
     }
 
     static var code: String {
@@ -93,7 +96,7 @@ enum Stats {
 
     /** عند فتح التطبيق: لا يرسل شيئًا إلا بموافقة «الخريطة» أو رمز دعوة */
     static func syncSoon() {
-        if !mapOn && ref.isEmpty { return }
+        if !mapOn { return }   // مطفأ: لا يُرسل شيء، ولا رمز الدعوة
         let last = Store.d.double(forKey: "st_sync_at")
         if Date().timeIntervalSince1970 - last < 3 * 3600 && Store.bool("st_ref_joined", true) { return }
         Task.detached { await Stats.sync() }
@@ -101,7 +104,7 @@ enum Stats {
 
     static func sync() async {
         let ref = Stats.ref, map = mapOn
-        if !map && ref.isEmpty { return }
+        if !map { return }
         if !ref.isEmpty && !Store.bool("st_ref_joined", true) {
             if await post(["action": "join", "ref": ref]) { Store.d.set(true, forKey: "st_ref_joined") }
         }
@@ -109,7 +112,7 @@ enum Stats {
         let khatmas = min(1, Store.int("st_khatma_pending", 0))
         if pending > 0 || khatmas > 0 {
             var body: [String: Any] = ["action": "add", "pages": pending]
-            if map { body["cc"] = country }
+            body["cc"] = country
             if !ref.isEmpty { body["ref"] = ref; body["khatmas"] = khatmas }
             if await post(body) {
                 Store.d.set(max(0, Store.int("st_pending", 0) - pending), forKey: "st_pending")
@@ -546,7 +549,7 @@ struct ImpactView: View {
                 }
                 .padding(14).frame(maxWidth: .infinity, alignment: .leading).card()
 
-                Text(L("لا نعرف من دعوت ولا أسماءهم: جهاز من دعوته يرسل عدد الصفحات مع رمز الدعوة فقط، دون أي بيانات أخرى."))
+                Text(L("لا نعرف من دعوت ولا أسماءهم: جهاز من دعوته يرسل عدد الصفحات مع رمز الدعوة فقط، دون أي بيانات أخرى، وذلك إن أبقى مشاركة الإحصاءات مفعّلة."))
                     .font(AppFont.ui(12)).foregroundColor(Palette.muted).lineSpacing(4).padding(.horizontal, 4)
             }
             .padding(16)
