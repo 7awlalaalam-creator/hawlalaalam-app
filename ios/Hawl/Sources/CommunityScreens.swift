@@ -39,6 +39,8 @@ enum Stats {
         if !ref.isEmpty { Store.d.set(Store.int("st_khatma_pending", 0) + 1, forKey: "st_khatma_pending") }
     }
 
+    /** «أضف قراءتي للخريطة» — مفعّل افتراضيًا (القيمة الافتراضية true)، ويستطيع المستخدم إطفاءه من «أثرك».
+        يُرسل عدد الصفحات الجديدة ورمز الدولة فقط، بلا معرّف للجهاز ولا موقع. */
     static var mapOn: Bool {
         get { Store.bool("st_map", true) }
         set { Store.d.set(newValue, forKey: "st_map") }
