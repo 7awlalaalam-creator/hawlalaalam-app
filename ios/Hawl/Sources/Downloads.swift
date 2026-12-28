@@ -238,6 +238,8 @@ final class AudioPlayer: ObservableObject {
     private var controlObservation: NSKeyValueObservation?
     private var wasPlayingBeforeInterruption = false
     private var sleepTask: Task<Void, Never>?
+    private var heard = 0
+    private var usedCounted = false
     private var lastSave: Double = 0
 
     private init() {
@@ -319,6 +321,8 @@ final class AudioPlayer: ObservableObject {
         p.automaticallyWaitsToMinimizeStalling = true
         player = p
         current = t
+        heard = 0
+        usedCounted = false
         failed = false
         buffering = true
         position = at
@@ -355,6 +359,11 @@ final class AudioPlayer: ObservableObject {
 
     private func tick(_ s: Double) {
         guard let p = player else { return }
+        // تُعدّ التلاوة للقارئ بعد ١٠ ثوانٍ من الاستماع الفعلي للمقطع نفسه
+        if p.timeControlStatus == .playing, !usedCounted {
+            heard += 1
+            if heard >= 10, let t = current, !t.radio, t.reciterID > 0 { usedCounted = true; Stats.use("r:\(t.reciterID)") }
+        }
         position = s.isFinite ? s : 0
         var changed = false
         if let d = p.currentItem?.duration.seconds, d.isFinite, d > 0, d != duration { duration = d; changed = true }

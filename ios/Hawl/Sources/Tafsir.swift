@@ -119,6 +119,7 @@ struct TafsirView: View {
         .navigationTitle(L("التفسير"))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: s * 1000 + a) { await load() }
+        .onAppear { Stats.use("f:muyassar") }
     }
 
     private func load() async {

@@ -45,7 +45,7 @@ enum Stats {
         get { Store.bool("st_map", true) }
         set {
             Store.d.set(newValue, forKey: "st_map")
-            if !newValue { Store.d.set(0, forKey: "st_pending"); Store.d.set(0, forKey: "st_khatma_pending") }   // الإيقاف يمسح ما لم يُرسل
+            if !newValue { Store.d.set(0, forKey: "st_pending"); Store.d.set(0, forKey: "st_khatma_pending"); Store.d.set([String: Int](), forKey: "st_use") }   // الإيقاف يمسح ما لم يُرسل
         }
     }
 
@@ -120,6 +120,44 @@ enum Stats {
             }
         }
         Store.d.set(Date().timeIntervalSince1970, forKey: "st_sync_at")
+        await syncUsage()
+    }
+
+    // MARK: العدّادات المجمّعة (بلا دولة ولا رمز دعوة ولا معرّف) — نفس Stats.java
+    // مفاتيح معروفة فقط: s:سورة، r:قارئ، t:أداة، f:تفسير، tr:ترجمة. حد ٢٠ لكل مفتاح، وطلب منفصل مرة يوميًا.
+    private static let useKey = try! NSRegularExpression(pattern:
+        "^(s:(?:[1-9]|[1-9][0-9]|10[0-9]|11[0-4])|r:[0-9]{1,6}|t:[a-z_]{2,20}|f:[a-z0-9_-]{2,24}|tr:[a-z0-9_-]{2,24})$")
+
+    /** تُعدّ مرة لكل استخدام، فقط إن كانت «شارك إحصاءات مجهولة» مفعّلة */
+    static func use(_ key: String) {
+        guard mapOn, useKey.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)) != nil else { return }
+        var u = (Store.d.dictionary(forKey: "st_use") as? [String: Int]) ?? [:]
+        let n = u[key] ?? 0
+        if n >= 20 || (n == 0 && u.count >= 300) { return }
+        u[key] = n + 1
+        Store.d.set(u, forKey: "st_use")
+    }
+
+    /** مفتاح أداة موحّد مع أندرويد، من أيقونة الخانة */
+    static let toolKeys: [String: String] = [
+        "list.bullet": "index", "book.closed": "khatma", "headphones": "downloads", "globe": "translations",
+        "puzzlepiece": "hifz", "mic": "tasmee", "text.magnifyingglass": "find", "person.3": "family",
+        "doc.text": "articles", "figure.and.child.holdinghands": "kids", "clock": "prayer_times",
+        "location.north.circle": "qibla", "building.columns": "mosques", "sun.and.horizon": "azkar",
+        "circle.grid.cross": "tasbeeh", "moon.stars": "prayer_azkar", "books.vertical": "hadith",
+        "speaker.slash": "mosque_mode", "bell.badge": "adhan_check", "safari": "site", "heart": "mood",
+        "heart.circle": "dedicate", "flame": "impact", "globe.asia.australia": "world", "bell": "alerts",
+        "star": "rate", "checkmark.shield": "privacy", "gearshape": "settings",
+    ]
+
+    private static func syncUsage() async {
+        if Date().timeIntervalSince1970 - Store.d.double(forKey: "st_use_at") < 20 * 3600 { return }
+        let u = (Store.d.dictionary(forKey: "st_use") as? [String: Int]) ?? [:]
+        if u.isEmpty { return }
+        if await post(["action": "usage", "u": u]) {
+            Store.d.set([String: Int](), forKey: "st_use")
+            Store.d.set(Date().timeIntervalSince1970, forKey: "st_use_at")
+        }
     }
 
     private static func post(_ body: [String: Any]) async -> Bool {
@@ -385,7 +423,7 @@ struct PrivacyView: View {
                 (Text(L("للشفافية: ")).foregroundColor(Palette.ink).bold()
                  + Text(L("الإشعارات الفورية تصل عبر خدمة Firebase بمعرّف جهاز مجهول لا يُربط باسمك، ويمكنك إيقافها من «التنبيهات». ")
                         + L("واسم مدينتك يعرفه الجوال من خدمة نظامه (أبل). ")
-                        + L("ولخريطة «القرآن حول العالم» يُرسل عدد الصفحات واسم الدولة فقط، بلا أي معرّف، ويمكنك إيقاف ذلك من «أضِف قراءتي للخريطة». وإن أدخلت رمز دعوة يُرسل الرمز فقط.")))
+                        + L("ولخريطة «القرآن حول العالم» والأرقام العامة تُرسل إحصاءات مجهولة: عدد الصفحات واسم الدولة، وأعداد مجمّعة يومية لما تفتحه من سور وقرّاء وأدوات وتفاسير وترجمات، بلا أي معرّف. ويمكنك إيقافها كلها، ومعها رمز الدعوة، من «شارك إحصاءات مجهولة» في «أثرك».")))
                     .font(AppFont.ui(12)).foregroundColor(Palette.muted).lineSpacing(4).padding(.horizontal, 4)
                 Button { Share.present([Self.shareText]) } label: {
                     Pill(title: L("شارك هذا مع من يسأل عن تطبيق آمن"), systemImage: "square.and.arrow.up")
@@ -476,6 +514,7 @@ struct AdhanCheckView: View {
 
 struct ImpactView: View {
     @State private var data: [String: Any] = (Store.d.dictionary(forKey: "st_impact_cache") ?? [:])
+    @State private var shareOn = Stats.mapOn
     @State private var loading = true
     @State private var input = ""
     @State private var ref = Stats.ref
@@ -551,6 +590,17 @@ struct ImpactView: View {
 
                 Text(L("لا نعرف من دعوت ولا أسماءهم: جهاز من دعوته يرسل عدد الصفحات مع رمز الدعوة فقط، دون أي بيانات أخرى، وذلك إن أبقى مشاركة الإحصاءات مفعّلة."))
                     .font(AppFont.ui(12)).foregroundColor(Palette.muted).lineSpacing(4).padding(.horizontal, 4)
+                // «شارك إحصاءات مجهولة»: المفتاح نفسه في «حول العالم»
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(L("شارك إحصاءات مجهولة")).font(AppFont.ui(14, 700)).foregroundColor(Palette.ink)
+                        Text(L("عدد الصفحات واسم الدولة للخريطة، وأعداد مجمّعة يومية لما تفتحه من سور وقرّاء وأدوات وتفاسير وترجمات، بلا أي معرّف. وعند الإيقاف لا يُرسل شيء.")).font(AppFont.ui(11)).foregroundColor(Palette.muted).lineSpacing(3)
+                    }
+                    Spacer()
+                    Toggle("", isOn: $shareOn).labelsHidden().tint(Palette.gold).accessibilityLabel(L("شارك إحصاءات مجهولة"))
+                }
+                .padding(14).card()
+                .onChange(of: shareOn) { v in Stats.mapOn = v }
             }
             .padding(16)
         }
@@ -692,13 +742,13 @@ struct WorldMapView: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("أضِف قراءتي للخريطة")).font(AppFont.ui(14, 700)).foregroundColor(.white)
+                        Text(L("شارك إحصاءات مجهولة")).font(AppFont.ui(14, 700)).foregroundColor(.white)
                         Text(L("يُرسل عدد الصفحات واسم الدولة") + (Stats.country.isEmpty ? "" : " (" + Stats.countryName(Stats.country) + ")")
                              + L(" فقط، بلا موقع دقيق ولا أي معرّف"))
                             .font(AppFont.ui(11)).foregroundColor(Palette.onDarkMuted).lineSpacing(3)
                     }
                     Spacer()
-                    Toggle("", isOn: $mapOn).labelsHidden().tint(Palette.gold).accessibilityLabel(L("أضف قراءتي للخريطة"))
+                    Toggle("", isOn: $mapOn).labelsHidden().tint(Palette.gold).accessibilityLabel(L("شارك إحصاءات مجهولة"))
                 }
                 .padding(14)
                 .background(RoundedRectangle(cornerRadius: 16).fill(Color.white.opacity(0.06)))

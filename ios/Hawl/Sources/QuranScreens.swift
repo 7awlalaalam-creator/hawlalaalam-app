@@ -71,6 +71,7 @@ struct IndexView: View {
         let p = Quran.surahStart[s - 1]
         return row(badge: ar(s), name: Quran.names[s - 1],
                    meta: ar(n) + (n >= 3 && n <= 10 ? L(" آيات") : L(" آية")) + L(" · الجزء ") + ar(Quran.juzOf(page: p)), page: p)
+            .simultaneousGesture(TapGesture().onEnded { Stats.use("s:\(s)") })
     }
 
     private func row(badge: String, name: String, meta: String, page: Int) -> some View {

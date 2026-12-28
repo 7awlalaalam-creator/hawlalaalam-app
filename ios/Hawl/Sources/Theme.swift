@@ -125,6 +125,7 @@ struct ToolTile: View {
         .frame(maxWidth: .infinity, minHeight: 84)
         .card(radius: 16)
         .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture().onEnded { if let k = Stats.toolKeys[systemImage] { Stats.use("t:" + k) } })
     }
 }
 

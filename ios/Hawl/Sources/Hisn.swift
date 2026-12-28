@@ -179,6 +179,7 @@ struct HisnTile: View {
         .card(radius: 16)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .simultaneousGesture(TapGesture().onEnded { Stats.use("t:hisn") })
     }
 }
 

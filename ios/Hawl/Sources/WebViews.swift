@@ -215,6 +215,8 @@ final class HawlBridge: NSObject, WKScriptMessageHandler {
             guard Store.d.bool(forKey: "web_restore_pending"), let s = Store.d.string(forKey: "web_state") else { return }
             Store.d.set(false, forKey: "web_restore_pending")
             web?.evaluateJavaScript("window.__hawlRestore&&window.__hawlRestore(\(s))", completionHandler: nil)
+        case "use":
+            if let k = o["k"] as? String { Stats.use(k) }
         case "net":
             // واجهة الموقع (api/v1): الطلب من التطبيق فلا يعيقه CORS، والرد يعود للصفحة
             let id = o["id"] as? String ?? ""
