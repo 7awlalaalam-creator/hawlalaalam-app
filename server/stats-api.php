@@ -12,8 +12,10 @@
  *   ?action=ref&code=XXXXXX  أثر رمز دعوة
  *   ?action=usage_top&days=30  أكثر السور والقرّاء والأدوات والتفاسير والترجمات استخدامًا (مجاميع فقط)
  *
- * لا يُخزَّن عنوان IP ولا أي معرّف للجهاز: فقط مجاميع لكل دولة في اليوم، ولكل رمز دعوة.
- * حدّ الطلبات يستعمل بصمة يومية للعنوان (sha256 مع ملح يتغيّر كل يوم) تُحذف بانتهاء اليوم.
+ * لا يُخزَّن عنوان IP ولا أي معرّف للجهاز: فقط مجاميع لكل دولة في اليوم، ولكل رمز دعوة، ولكل مفتاح استخدام في اليوم.
+ * حدّ الطلبات يستعمل awl_rate_key (includes/awl-rate-key.php): HMAC للعنوان بسرّ خارج public_html يتغيّر كل يوم،
+ * وتُحذف ملفات حدّ الأيام السابقة عند أول طلب في اليوم الجديد. ملفات usage-*.json تُحذف بعد 12 شهرًا (hawl-private/retention.php).
+ * 2026-12-29: الحدود 400 طلب و6000 صفحة لكل عنوان يوميًا (عناوين الجوال المشتركة)، و200 لطلبات usage بعدّاد مستقل.
  */
 
 ini_set('display_errors', '0');
@@ -22,15 +24,20 @@ header('X-Content-Type-Options: nosniff');
 date_default_timezone_set('Asia/Riyadh');
 
 define('AWL_STATS_DIR', '/home/awlalaal/hawl-stats');
-define('AWL_STATS_MAX_POSTS', 80);          // لكل عنوان في اليوم
-define('AWL_STATS_MAX_PAGES', 1208);        // صفحات لكل عنوان في اليوم (ختمتان)
+define('AWL_STATS_MAX_POSTS', 400);         // لكل عنوان في اليوم (add/join) — 2026-12-29
+define('AWL_STATS_MAX_PAGES', 6000);        // صفحات لكل عنوان في اليوم — 2026-12-29
 define('AWL_STATS_MAX_JOINS', 3);           // تسجيل رمز دعوة لكل عنوان في اليوم
 define('AWL_STATS_MAX_CODES', 200000);      // حد أعلى لعدد رموز الدعوة المحفوظة
 define('AWL_REF_RE', '/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/');
-define('AWL_USE_RE', '/^(s:(?:[1-9]|[1-9][0-9]|10[0-9]|11[0-4])|r:[0-9]{1,6}|t:[a-z_]{2,20}|f:[a-z0-9_-]{2,24}|tr:[a-z0-9_-]{2,24})$/');
+define('AWL_USE_RE', '/^(s:(?:[1-9]|[1-9][0-9]|10[0-9]|11[0-4])|r:[0-9]{1,6}|t:[a-z_]{2,20}|f:(?:muyassar|saadi|ibn-kathir|jalalayn|tabari|qurtubi)|tr:[a-z0-9_-]{2,24})$/');
 define('AWL_USE_CAP', 20);                  // حد كل مفتاح في الطلب الواحد
 define('AWL_USE_MAX_KEYS', 300);            // حد عدد المفاتيح في الطلب الواحد
-define('AWL_USE_MAX_POSTS', 200);           // طلبات العدّادات لكل عنوان في اليوم (مستخدمو الجوال يتشاركون العناوين)
+define('AWL_USE_MAX_POSTS', 200);           // طلبات العدّادات لكل عنوان في اليوم (عدّاد مستقل عن AWL_STATS_MAX_POSTS)
+define('AWL_USE_MAX_DISTINCT', 500);        // حد مفاتيح t:/tr: المختلفة في ملف اليوم ما دامت القائمة المسموحة فارغة
+const AWL_USE_T_ALLOW = [];                 // قائمة الأدوات المسموحة من فريق التطبيق (فارغة = حد AWL_USE_MAX_DISTINCT)
+const AWL_USE_TR_ALLOW = [];                // قائمة الترجمات المسموحة من فريق التطبيق (فارغة = حد AWL_USE_MAX_DISTINCT)
+
+require_once __DIR__ . '/includes/awl-rate-key.php';
 
 function out($a, $code = 200) {
     http_response_code($code);
@@ -92,20 +99,20 @@ function client_bucket() {
     return $ip;
 }
 
-/** حدود يومية لكل عنوان دون حفظه: ملف صغير لكل بصمة (ملح يتغيّر كل يوم، ويُحذف ما مضى) */
+/** حدود يومية لكل عنوان دون حفظه: ملف صغير لكل بصمة awl_rate_key (تتغيّر كل يوم، ويُحذف ما مضى) */
 function rate_take($day, $pages = 0, $join = false, $usage = false) {
-    $salt = read_json('salt.json');
-    if (($salt['day'] ?? '') !== $day) {
-        $salt = ['day' => $day, 'v' => bin2hex(random_bytes(16))];
-        @file_put_contents(AWL_STATS_DIR . '/salt.json', json_encode($salt), LOCK_EX);
+    $mark = read_json('rate-day.json');
+    if (($mark['day'] ?? '') !== $day) {
+        @file_put_contents(AWL_STATS_DIR . '/rate-day.json', json_encode(['day' => $day]), LOCK_EX);
+        @unlink(AWL_STATS_DIR . '/salt.json');   // الملح القديم لم يعد مستخدمًا
         foreach (glob(AWL_STATS_DIR . '/rate/*', GLOB_ONLYDIR) ?: [] as $d) {
             if (basename($d) !== $day) { array_map('unlink', glob($d . '/*') ?: []); @rmdir($d); }
         }
         foreach (glob(AWL_STATS_DIR . '/world-*.json') ?: [] as $f) if (filemtime($f) < time() - 90 * 86400) @unlink($f);
     }
-    $key = substr(hash('sha256', client_bucket() . $salt['v']), 0, 20);
+    $key = substr(awl_rate_key(client_bucket(), 'awl-stats'), 0, 20);
     return with_json("rate/$day/$key.json", function (&$d) use ($pages, $join, $usage) {
-        if ($usage) {                         // حدّ مستقل لا يزاحم طلبات الصفحات
+        if ($usage) {                         // عدّاد مستقل: لا يستهلك حصة add/join
             $d['u'] = ($d['u'] ?? 0) + 1;
             return $d['u'] <= AWL_USE_MAX_POSTS ? 1 : -1;
         }
@@ -185,12 +192,22 @@ if ($method === 'POST') {
             $n = (int) $n;
             if ($n > 0 && preg_match(AWL_USE_RE, $k) === 1) $clean[$k] = min(AWL_USE_CAP, $n);
         }
+        foreach ($clean as $k => $n) {                   // القوائم المسموحة للأدوات والترجمات إن وصلت
+            if (AWL_USE_T_ALLOW && strpos($k, 't:') === 0 && !in_array(substr($k, 2), AWL_USE_T_ALLOW, true)) unset($clean[$k]);
+            if (AWL_USE_TR_ALLOW && strpos($k, 'tr:') === 0 && !in_array(substr($k, 3), AWL_USE_TR_ALLOW, true)) unset($clean[$k]);
+        }
         $r = rate_take($day, 0, false, true);
         if ($r === null) out(['ok' => false, 'error' => 'storage'], 503);
         if ($r < 0) out(['ok' => false, 'error' => 'rate'], 429);
         if ($clean) {
             with_json("usage-$day.json", function (&$d) use ($clean) {
-                foreach ($clean as $k => $n) $d[$k] = ($d[$k] ?? 0) + $n;
+                $open = 0;                               // مفاتيح t:/tr: المختلفة الموجودة (بلا قائمة مسموحة)
+                foreach ($d as $k => $v) if ((!AWL_USE_T_ALLOW && strpos($k, 't:') === 0) || (!AWL_USE_TR_ALLOW && strpos($k, 'tr:') === 0)) $open++;
+                foreach ($clean as $k => $n) {
+                    $isOpen = (!AWL_USE_T_ALLOW && strpos($k, 't:') === 0) || (!AWL_USE_TR_ALLOW && strpos($k, 'tr:') === 0);
+                    if (!isset($d[$k]) && $isOpen) { if ($open >= AWL_USE_MAX_DISTINCT) continue; $open++; }
+                    $d[$k] = ($d[$k] ?? 0) + $n;
+                }
             });
         }
         out(['ok' => true]);
