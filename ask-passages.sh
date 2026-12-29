@@ -104,7 +104,6 @@ clr(){ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/de
 # «اسأل» بالشكل الجديد (passages) من رابط الاختبار ask-local.php
 mushaf "page=42" read false
 js "localStorage.setItem('hq1_ask_ep','ask-local.php'); 1"
-mushaf "page=42" read false
 js "var e=document.querySelector('[data-k=\"2:255\"]'); e&&e.click(); !!e"; sleep 3
 js "var b=document.querySelector('[data-act=\"ask\"]'); b&&b.click(); !!b"; sleep 3
 js "document.getElementById('askQ').value='ما معنى الحي القيوم؟'; document.getElementById('askGo').click(); 1"; sleep 20; clr; cap p1-passages
