@@ -29,13 +29,21 @@ define('AWL_STATS_MAX_PAGES', 6000);        // صفحات لكل عنوان في
 define('AWL_STATS_MAX_JOINS', 3);           // تسجيل رمز دعوة لكل عنوان في اليوم
 define('AWL_STATS_MAX_CODES', 200000);      // حد أعلى لعدد رموز الدعوة المحفوظة
 define('AWL_REF_RE', '/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/');
-define('AWL_USE_RE', '/^(s:(?:[1-9]|[1-9][0-9]|10[0-9]|11[0-4])|r:[0-9]{1,6}|t:[a-z_]{2,20}|f:(?:muyassar|saadi|ibn-kathir|jalalayn|tabari|qurtubi)|tr:[a-z0-9_-]{2,24})$/');
+define('AWL_USE_RE', '/^(s:(?:[1-9]|[1-9][0-9]|10[0-9]|11[0-4])|r:[0-9]{1,6}|t:[a-z_]{2,20}|f:(?:muyassar|saadi|jalalayn|ibn_kathir|tabari|baghawi|qurtubi)|tr:[a-z0-9_-]{2,24})$/');
 define('AWL_USE_CAP', 20);                  // حد كل مفتاح في الطلب الواحد
 define('AWL_USE_MAX_KEYS', 300);            // حد عدد المفاتيح في الطلب الواحد
 define('AWL_USE_MAX_POSTS', 200);           // طلبات العدّادات لكل عنوان في اليوم (عدّاد مستقل عن AWL_STATS_MAX_POSTS)
 define('AWL_USE_MAX_DISTINCT', 500);        // حد مفاتيح t:/tr: المختلفة في ملف اليوم ما دامت القائمة المسموحة فارغة
-const AWL_USE_T_ALLOW = [];                 // قائمة الأدوات المسموحة من فريق التطبيق (فارغة = حد AWL_USE_MAX_DISTINCT)
-const AWL_USE_TR_ALLOW = [];                // قائمة الترجمات المسموحة من فريق التطبيق (فارغة = حد AWL_USE_MAX_DISTINCT)
+const AWL_USE_T_ALLOW = [                   // قائمة الأدوات المسموحة من فريق التطبيق — 2026-12-29
+    'index', 'khatma', 'listen', 'downloads', 'translations', 'hifz', 'tasmee', 'find', 'family', 'articles',
+    'kids', 'prayer_times', 'qibla', 'mosques', 'hisn', 'azkar', 'tasbeeh', 'prayer_azkar', 'hadith',
+    'mosque_mode', 'adhan_check', 'site', 'mood', 'sadaqa', 'impact', 'world', 'backup', 'alerts',
+    'set_location', 'rate', 'privacy', 'settings',
+];
+const AWL_USE_TR_ALLOW = [                  // قائمة الترجمات المسموحة من فريق التطبيق — 2026-12-29
+    'en_saheeh', 'en_hilali_khan', 'fr_rashid', 'ur_junagarhi', 'id_complex',
+    'tr_diyanet', 'tr_shaban', 'es_montada', 'bn_rwwad', 'ru_kuliev',
+];
 
 require_once __DIR__ . '/includes/awl-rate-key.php';
 
