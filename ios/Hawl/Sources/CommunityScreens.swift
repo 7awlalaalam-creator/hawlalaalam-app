@@ -138,6 +138,8 @@ enum Stats {
         Store.d.set(u, forKey: "st_use")
     }
 
+    // تنبيه: أي أداة أو ترجمة جديدة → أرسل مفتاحها واسمها العربي لفريق الموقع قبل نشر التحديث
+    // (AWL_USE_T_ALLOW / AWL_USE_TR_ALLOW في server/stats-api.php و server/usage-names.json)، وإلا فلن تُعدّ.
     /** مفتاح أداة موحّد مع أندرويد، من أيقونة الخانة */
     static let toolKeys: [String: String] = [
         "list.bullet": "index", "book.closed": "khatma", "headphones": "downloads", "globe": "translations",
