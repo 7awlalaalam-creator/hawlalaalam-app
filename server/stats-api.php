@@ -30,7 +30,7 @@ define('AWL_REF_RE', '/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/');
 define('AWL_USE_RE', '/^(s:(?:[1-9]|[1-9][0-9]|10[0-9]|11[0-4])|r:[0-9]{1,6}|t:[a-z_]{2,20}|f:[a-z0-9_-]{2,24}|tr:[a-z0-9_-]{2,24})$/');
 define('AWL_USE_CAP', 20);                  // حد كل مفتاح في الطلب الواحد
 define('AWL_USE_MAX_KEYS', 300);            // حد عدد المفاتيح في الطلب الواحد
-define('AWL_USE_MAX_POSTS', 3);             // طلبات العدّادات لكل عنوان في اليوم
+define('AWL_USE_MAX_POSTS', 200);           // طلبات العدّادات لكل عنوان في اليوم (مستخدمو الجوال يتشاركون العناوين)
 
 function out($a, $code = 200) {
     http_response_code($code);
@@ -105,12 +105,12 @@ function rate_take($day, $pages = 0, $join = false, $usage = false) {
     }
     $key = substr(hash('sha256', client_bucket() . $salt['v']), 0, 20);
     return with_json("rate/$day/$key.json", function (&$d) use ($pages, $join, $usage) {
+        if ($usage) {                         // حدّ مستقل لا يزاحم طلبات الصفحات
+            $d['u'] = ($d['u'] ?? 0) + 1;
+            return $d['u'] <= AWL_USE_MAX_POSTS ? 1 : -1;
+        }
         $d['n'] = ($d['n'] ?? 0) + 1;
         if ($d['n'] > AWL_STATS_MAX_POSTS) return -1;
-        if ($usage) {
-            $d['u'] = ($d['u'] ?? 0) + 1;
-            return $d['u'] <= AWL_STATS_MAX_POSTS && $d['u'] <= AWL_USE_MAX_POSTS ? 1 : -1;
-        }
         if ($join) {
             $d['j'] = ($d['j'] ?? 0) + 1;
             return $d['j'] <= AWL_STATS_MAX_JOINS ? 1 : -1;
