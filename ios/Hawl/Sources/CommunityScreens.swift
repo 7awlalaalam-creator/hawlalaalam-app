@@ -146,8 +146,8 @@ enum Stats {
         "location.north.circle": "qibla", "building.columns": "mosques", "sun.and.horizon": "azkar",
         "circle.grid.cross": "tasbeeh", "moon.stars": "prayer_azkar", "books.vertical": "hadith",
         "speaker.slash": "mosque_mode", "bell.badge": "adhan_check", "safari": "site", "heart": "mood",
-        "heart.circle": "dedicate", "flame": "impact", "globe.asia.australia": "world", "bell": "alerts",
-        "star": "rate", "checkmark.shield": "privacy", "gearshape": "settings",
+        "heart.circle": "sadaqa", "flame": "impact", "globe.asia.australia": "world", "bell": "alerts",
+        "star": "rate", "checkmark.shield": "privacy", "gearshape": "settings", "location": "set_location",
     ]
 
     private static func syncUsage() async {
