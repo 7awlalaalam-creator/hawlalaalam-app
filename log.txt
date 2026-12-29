@@ -1,0 +1,12 @@
+1
+1
+true
+true
+1
+cap p1-passages
+1
+cap p2-passages-top
+"{\"cards\":5,\"tags\":[\"الميسر\",\"السعدي\",\"ابن كثير\",\"ابن كثير\",\"الجلالين\"],\"btn\":[\"2:255|muyassar\",\"2:255|saadi\",\"2:255|ibn_kathir\",\"2:255|ibn_kathir\",\"2:255|jalalayn\"],\"err\":null}"
+true
+cap p3-full-tafsir
+1
