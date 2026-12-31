@@ -123,7 +123,7 @@ struct ToolTile: View {
         }
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, minHeight: 84)
-        .card(radius: 16)
+        .toolGlass(radius: 16)
         .contentShape(Rectangle())
         .simultaneousGesture(TapGesture().onEnded { if let k = Stats.toolKeys[systemImage] { Stats.use("t:" + k) } })
     }
@@ -218,4 +218,57 @@ struct Sheen: ViewModifier {
 
 extension View {
     func sheen(radius: CGFloat, onGold: Bool = false) -> some View { modifier(Sheen(radius: radius, onGold: onGold)) }
+}
+
+
+/** حركة ضغط خفيفة لخانات الأدوات: تنكمش قليلًا ثم ترتد. تتوقف مع «تقليل الحركة» */
+struct PressBounceStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduce ? 0.92 : 1)
+            .animation(reduce ? nil : .spring(response: 0.28, dampingFraction: 0.55), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /** خلفية الخانة: زجاج آبل (Liquid Glass) في iOS 26 وما بعده، والبطاقة المعتادة قبله */
+    @ViewBuilder func toolGlass(radius: CGFloat) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular.tint(Palette.card.opacity(0.55)),
+                             in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        } else {
+            self.card(radius: radius)
+        }
+    }
+}
+
+/** رقم يعدّ صعودًا حتى قيمته (مثل NumberFlow)، لشاشة «أثرك». يظهر مباشرة مع «تقليل الحركة» */
+struct CountUp: View {
+    let target: Int
+    let format: (Int) -> String
+    @State private var shown: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    var body: some View {
+        CountUpText(value: shown, format: format)
+            .onAppear { run() }
+            .onChange(of: target) { _ in run() }
+            .accessibilityLabel(format(target))
+    }
+
+    private func run() {
+        if reduce || target <= 0 { shown = Double(target); return }
+        withAnimation(.easeOut(duration: 1.3)) { shown = Double(target) }
+    }
+}
+
+private struct CountUpText: View, Animatable {
+    var value: Double
+    let format: (Int) -> String
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+    var body: some View { Text(format(Int(value.rounded()))) }
 }

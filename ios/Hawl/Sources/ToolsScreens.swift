@@ -58,7 +58,7 @@ struct ToolsView: View {
                 }
                 dedicateCard.padding(.top, 12)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressBounceStyle())
             .padding(16)
         }
         .background(Palette.page.ignoresSafeArea())

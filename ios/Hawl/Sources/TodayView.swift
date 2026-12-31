@@ -484,7 +484,7 @@ struct TodayView: View {
             NavigationLink(value: Screen.qibla) { ToolTile(title: L("القبلة"), systemImage: "location.north.circle") }
             NavigationLink(value: Screen.tasbeeh) { ToolTile(title: L("المسبحة"), systemImage: "circle.grid.cross") }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressBounceStyle())
     }
 }
 

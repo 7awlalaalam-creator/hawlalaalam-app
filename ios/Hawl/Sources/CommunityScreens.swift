@@ -529,7 +529,9 @@ struct ImpactView: View {
             VStack(alignment: .leading, spacing: 12) {
                 DarkHero {
                     Text(L("صفحات قرأها من دعوتهم للتطبيق")).font(AppFont.ui(13, 700)).foregroundColor(Palette.gold)
-                    Text(data.isEmpty && loading ? "…" : num(n("pages"))).font(AppFont.ui(52, 700)).foregroundColor(Palette.goldLight)
+                    Group {
+                        if data.isEmpty && loading { Text("…") } else { CountUp(target: n("pages"), format: num) }
+                    }.font(AppFont.ui(52, 700)).foregroundColor(Palette.goldLight)
                     Text(n("joined") == 0 ? L("شارك رابطك، وكل صفحة يقرؤونها تُكتب في أثرك") : L("منها ") + ar(n("today")) + L(" اليوم"))
                         .font(AppFont.ui(14)).foregroundColor(Palette.onDarkMuted).multilineTextAlignment(.center)
                     Text(L("«مَن دَلَّ على خيرٍ فله مِثلُ أجرِ فاعِلِه»")).font(AppFont.ui(18)).foregroundColor(Palette.onDarkSoft).padding(.top, 10)
